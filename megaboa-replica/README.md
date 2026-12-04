@@ -123,7 +123,7 @@ src/
   store/auth.ts           # zustand + persist (session w/ token, businesses, active business)
   lib/http.ts             # fetch wrapper — bearer token, ApiError with status
   lib/scope.ts            # per-business localStorage scoping, legacy migration, name/slug helpers
-  lib/mockApi.ts          # Phase 1 API client (auth, businesses, reviews → HTTP; Google connect constants)
+  lib/coreApi.ts          # Phase 1 API client (auth, businesses, reviews → HTTP; Google connect constants)
   lib/engagementApi.ts    # Phase 2 API client (contacts, templates, campaigns, quick requests, review link → HTTP)
   lib/peopleApi.ts        # Phase 2B API client (employees, widget settings, opt-in settings → HTTP)
   lib/visibilityApi.ts    # Phase 3 API client (rank grid, GBP profile, website, AI ranking, social posts → HTTP)

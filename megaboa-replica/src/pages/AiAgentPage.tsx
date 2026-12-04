@@ -11,7 +11,7 @@ import {
   apiStopBulkReply,
   apiBulkReplyTick,
 } from "../lib/agentApi";
-import { apiGetReviews } from "../lib/mockApi";
+import { apiGetReviews } from "../lib/coreApi";
 import type { AgentId, AgentSettings, BulkReplyJob, Review } from "../types";
 import { Spinner, useToast } from "../components/ui";
 import { FeedTab, LibraryTab, PublishTab, TopicsTab } from "./agentTabs";

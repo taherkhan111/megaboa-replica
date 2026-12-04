@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../store/auth";
-import { mockGoogleAccounts, mockGoogleLocations } from "../lib/mockApi";
+import { mockGoogleAccounts, mockGoogleLocations } from "../lib/coreApi";
 
 /** City suffixes of the mock Google locations ("Sunny Café — Brooklyn" → "Brooklyn"). */
 const LOCATION_CITIES = mockGoogleLocations.map((l) => l.split(" — ").pop() ?? l);

@@ -1,5 +1,9 @@
-import type { Business, Review, SentimentReport } from "../types";
+import type { Review, SentimentReport } from "../types";
 
+/**
+ * Demo (Sunny Café) seed content. Server-side data seeds live in
+ * server/seed.ts; only static demo constants remain here.
+ */
 export const seedReviews: Review[] = [
   {
     id: "r1",
@@ -161,13 +165,6 @@ export const seedSentiment: SentimentReport = {
     { horizon: "Long term", task: "Add acoustic panels to reduce patio noise", priority: "Low" },
   ],
   updatedAt: "2026-11-01",
-};
-
-export const seedBusiness: Omit<Business, "id"> = {
-  name: "Sunny Café",
-  category: "Coffee Shop",
-  googleAccount: "hello@sunnycafe.com",
-  locations: ["Sunny Café — Brooklyn"],
 };
 
 export const siteStats = [

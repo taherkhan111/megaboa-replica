@@ -2,58 +2,17 @@ import { useAuth } from "../store/auth";
 import type { Business } from "../types";
 
 /**
- * Per-business data scoping.
+ * Active-business helpers.
  *
- * Every localStorage key that holds business data is suffixed with the active
- * business id (`mb.reviews#biz_123`), so each business keeps an isolated
- * dataset. Legacy unsuffixed keys (written before multi-business support)
- * are migrated once to the first business — the demo "Sunny Café" account.
- *
- * Only that first business receives demo seeds; every business added later
- * starts completely empty with neutral defaults derived from its name.
+ * Every API call carries its `businessId` (lib/http.ts) and the server
+ * scopes all data itself — nothing business-related lives in localStorage
+ * anymore. The first business is the demo account whose seeds the server
+ * computes; every business added later starts empty with neutral defaults
+ * derived from its name.
  */
 
-// Phase 2 keys (contacts · templates · campaigns · quickRequests · reviewLink),
-// Phase 2B keys (employees · widget · optin · optinSubmissions), Phase 3 keys
-// (gbp · website · socialPosts), Phase 4 keys (agentSettings · agentTopics ·
-// agentArticles · agentActivities · agentLibrary · bulkReply · chatConversations)
-// and Phase 5 keys (limits · billing · team · account · notifications · history
-// · integrations · locationsEx) are server-owned now and no longer live in
-// localStorage.
-const SCOPED_KEYS = [
-  "mb.reviews",
-];
-
-let migrated = false;
-
-/** One-time move of pre-multi-business keys onto the first business. */
-function ensureMigrated() {
-  if (migrated) return;
-  const first = useAuth.getState().businesses[0];
-  if (!first) return; // not hydrated / no business yet — retry on next call
-  migrated = true;
-  for (const key of SCOPED_KEYS) {
-    const legacy = localStorage.getItem(key);
-    if (legacy === null) continue;
-    const scoped = `${key}#${first.id}`;
-    if (localStorage.getItem(scoped) === null) localStorage.setItem(scoped, legacy);
-    localStorage.removeItem(key);
-  }
-}
-
-/** localStorage key for `key`, scoped to the active business. */
-export function bizKey(key: string): string {
-  ensureMigrated();
-  const id = useAuth.getState().activeBusinessId;
-  return id ? `${key}#${id}` : key;
-}
-
-/**
- * True for the first business ever created — the only one that gets demo
- * seeds (reviews, templates, employees, GBP/website demo content).
- */
+/** True for the first business ever created — the only one that gets demo seeds. */
 export function isDemoBusiness(): boolean {
-  ensureMigrated();
   const { activeBusinessId, businesses } = useAuth.getState();
   if (!activeBusinessId) return businesses.length === 0;
   return businesses[0]?.id === activeBusinessId;

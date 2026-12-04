@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGetWebsite } from "../lib/visibilityApi";
 import { THEMES } from "../lib/visibilityApi";
-import { apiGetReviews } from "../lib/mockApi";
+import { apiGetReviews } from "../lib/coreApi";
 import { activeBusiness, isDemoBusiness } from "../lib/scope";
 import { Spinner, Stars } from "../components/ui";
 

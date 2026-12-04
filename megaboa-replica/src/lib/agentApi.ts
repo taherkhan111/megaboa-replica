@@ -10,7 +10,7 @@ import type {
 } from "../types";
 import { apiFetch } from "./http";
 import { useAuth } from "../store/auth";
-import { apiGetReviews } from "./mockApi";
+import { apiGetReviews } from "./coreApi";
 import { apiSaveSocialPost } from "./visibilityApi";
 import { logAiUsage } from "./settingsApi";
 import { businessSlug } from "./scope";
@@ -72,10 +72,6 @@ export async function apiGetArticles(): Promise<AgentArticle[]> {
 
 export async function apiSaveArticle(article: AgentArticle): Promise<AgentArticle[]> {
   return apiFetch("/articles", { method: "POST", body: { businessId: bizId(), article } });
-}
-
-export async function apiDeleteArticle(id: string): Promise<AgentArticle[]> {
-  return apiFetch(`/articles/${id}?${withBiz()}`, { method: "DELETE" });
 }
 
 /* ---------------- activities feed ---------------- */

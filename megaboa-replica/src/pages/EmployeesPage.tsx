@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { apiGetReviews } from "../lib/mockApi";
+import { apiGetReviews } from "../lib/coreApi";
 import { apiDeleteEmployee, apiGetEmployees, apiSaveEmployee } from "../lib/peopleApi";
 import { businessSlug } from "../lib/scope";
 import { PERIODS, type PeriodId } from "../data/seedPeople";

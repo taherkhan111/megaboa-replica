@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../store/auth";
-import { mockGoogleAccounts, mockGoogleLocations } from "../lib/mockApi";
+import { mockGoogleAccounts, mockGoogleLocations } from "../lib/coreApi";
 
 const STEPS = ["Set your Password", "Add your first business", "Connect Google"] as const;
 

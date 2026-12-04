@@ -86,14 +86,10 @@ export async function apiApplyCoupon(code: string): Promise<BillingState> {
   try {
     return await apiFetch("/billing/coupon", { method: "POST", body: { businessId: bizId(), code } });
   } catch (err) {
-    // Same thrown marker the mock used so callers can recognise it.
+    // Re-throw with a stable marker so callers can recognise the 400.
     if ((err as { status?: number }).status === 400) throw new Error("invalidCoupon");
     throw err;
   }
-}
-
-export async function apiRemoveCoupon(): Promise<BillingState> {
-  return apiFetch(`/billing/coupon?${withBiz()}`, { method: "DELETE" });
 }
 
 /* ---------------- account ---------------- */

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { useActiveBusiness } from "../store/auth";
 import { Spinner } from "../components/ui";
-import { apiGetReviews } from "../lib/mockApi";
+import { apiGetReviews } from "../lib/coreApi";
 import { seedSentiment } from "../data/seed";
 import { availableKeywords } from "../lib/visibilityApi";
 import {

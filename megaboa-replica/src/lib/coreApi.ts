@@ -4,12 +4,9 @@ import { activeBusiness } from "./scope";
 import { logAiUsage } from "./settingsApi";
 
 /**
- * Phase 1 API client.
- *
- * auth · businesses · reviews are real HTTP calls against the Express
- * backend (server/index.ts, proxied under /api). The Google connect
- * constants stay client-side; every other phase still has its own mock
- * module and will be migrated the same way.
+ * Phase 1 API client (auth · businesses · reviews) — real HTTP calls
+ * against the Express backend (server/index.ts, proxied under /api).
+ * The Google connect constants stay client-side (simulated OAuth).
  */
 
 /* ---------------- auth ---------------- */

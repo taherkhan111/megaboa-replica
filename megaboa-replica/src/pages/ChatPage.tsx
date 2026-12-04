@@ -164,7 +164,7 @@ export default function ChatPage() {
         // matching proposal → run its side effect (share post, etc.)
         if (plan.tool && plan.tool.name === toolName && plan.tool.apply) await plan.tool.apply();
         if (toolName === "bulk_reply_reviews") {
-          const { apiGetReviews } = await import("../lib/mockApi");
+          const { apiGetReviews } = await import("../lib/coreApi");
           const { apiBulkReplyTargets, apiStartBulkReply } = await import("../lib/agentApi");
           const targets = await apiBulkReplyTargets(await apiGetReviews());
           await apiStartBulkReply(targets);

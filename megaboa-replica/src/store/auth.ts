@@ -10,7 +10,7 @@ import {
   apiSendMagicLink,
   apiValidateSession,
   apiVerifyMagicLink,
-} from "../lib/mockApi";
+} from "../lib/coreApi";
 import { ApiError } from "../lib/http";
 
 interface AuthState {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGetReviews } from "../lib/mockApi";
+import { apiGetReviews } from "../lib/coreApi";
 import {
   apiGetWidgetSettings,
   apiSaveWidgetSettings,

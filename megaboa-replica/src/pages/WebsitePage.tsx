@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGetWebsite, apiSaveWebsite, searchConsoleStats, THEMES } from "../lib/visibilityApi";
-import { apiGetReviews } from "../lib/mockApi";
+import { apiGetReviews } from "../lib/coreApi";
 import { activeBusiness, businessName, isDemoBusiness } from "../lib/scope";
 import type { WebsiteSettings } from "../types";
 import { Spinner, Stars, useToast } from "../components/ui";

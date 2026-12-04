@@ -1,4 +1,4 @@
-import type { Campaign, Contact, QuickRequest, Template } from "../types";
+import type { Template } from "../types";
 
 export const seedTags = [
   { name: "VIP", color: "#6a9e2e", count: 3 },
@@ -7,11 +7,8 @@ export const seedTags = [
   { name: "Regular", color: "#33b074", count: 5 },
 ];
 
-/**
- * Contacts intentionally start EMPTY — no demo/fake people.
- * Real contacts are added later (CSV import or the public opt-in page).
- */
-export const seedContacts: Contact[] = [];
+// Contacts, campaigns and quick-request history are intentionally NEVER
+// seeded (no fake people) — those lists only fill from real imports/sends.
 
 export const seedTemplates: Template[] = [
   {
@@ -42,11 +39,3 @@ export const seedTemplates: Template[] = [
     date: "2026-11-08",
   },
 ];
-
-/**
- * No seeded campaigns or quick-request history — they would reference demo
- * contacts. Both lists start empty and only fill up from what you actually send.
- */
-export const seedCampaigns: Campaign[] = [];
-
-export const seedQuickRequests: QuickRequest[] = [];

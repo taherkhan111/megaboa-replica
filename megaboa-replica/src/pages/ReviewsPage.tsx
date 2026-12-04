@@ -7,7 +7,7 @@ import {
   apiGetReviews,
   apiReplyToReview,
   apiToggleWidgetVisibility,
-} from "../lib/mockApi";
+} from "../lib/coreApi";
 import { Avatar, Spinner, Stars, useToast } from "../components/ui";
 import type { Review, ReviewSource } from "../types";
 
