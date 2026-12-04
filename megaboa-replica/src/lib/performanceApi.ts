@@ -1,16 +1,18 @@
+import type { SentimentReport } from "../types";
 import type { CompetitorPoint, GooglePerformance, GpKeyword } from "./performanceData";
 import { apiFetch } from "./http";
 import { useAuth } from "../store/auth";
 
 /**
  * Performance dashboard API client — competitor scatter + Review Score
- * ranking and the last-30-days Google Performance report now live on the
- * Express backend (server/routes/performance.ts), the final migration:
- * every mock family in the app is real HTTP now. Exported names and
- * signatures are unchanged, so no page edits were needed.
+ * ranking, the last-30-days Google Performance report and the AI sentiment
+ * report live on the Express backend (server/routes/performance.ts).
+ * Exported names and signatures are unchanged, so no page edits were
+ * needed beyond pointing sentiment at the API.
  *
  * The generators themselves are pure and shared with the server via
- * performanceData.ts (`reviewScore` is re-exported here for the page).
+ * performanceData.ts / sentimentData.ts (`reviewScore` is re-exported
+ * here for the page).
  */
 
 export type { CompetitorPoint, GooglePerformance, GpKeyword };
@@ -31,4 +33,10 @@ export async function apiGetCompetitors(): Promise<CompetitorPoint[]> {
 
 export async function apiGetGooglePerformance(): Promise<GooglePerformance> {
   return apiFetch(`/performance/google?${withBiz()}`);
+}
+
+/** AI sentiment report — captured for the demo business, derived from the
+ * business's own reviews everywhere else (server/routes/performance.ts). */
+export async function apiGetSentiment(): Promise<SentimentReport> {
+  return apiFetch(`/performance/sentiment?${withBiz()}`);
 }

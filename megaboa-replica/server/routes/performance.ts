@@ -5,7 +5,9 @@ import {
   buildGooglePerformance,
   type PerformanceBusiness,
 } from "../../src/lib/performanceData";
+import { buildSentimentReport, DEMO_SENTIMENT } from "../../src/lib/sentimentData";
 import { DEMO_BUSINESS_ID } from "../seed";
+import { db } from "../store";
 import { requireAuth } from "./auth";
 import { ownedBusiness, requireBusinessId } from "./util";
 
@@ -13,10 +15,12 @@ import { ownedBusiness, requireBusinessId } from "./util";
  * Performance dashboard (final family) —
  *   GET /performance/competitors   competitor scatter + Review Score ranking
  *   GET /performance/google        last-30-days Google Performance report
- * Stateless, computed from src/lib/performanceData.ts like Phase 3's rank
- * endpoints: the demo business gets its captured Brooklyn café market and
- * report numbers, every other business a market derived from its own
- * id/category/city (never shared across businesses).
+ *   GET /performance/sentiment     AI sentiment report for the business
+ * Stateless, computed from src/lib/{performanceData,sentimentData}.ts like
+ * Phase 3's rank endpoints: the demo business gets its captured Brooklyn
+ * café market, report numbers and Sunny Café sentiment report; every other
+ * business gets a market/report derived from its own id/category/city and
+ * reviews (never shared across businesses).
  * Mounted at /api — register AFTER the specific prefixes in index.ts.
  */
 
@@ -49,4 +53,17 @@ performanceRouter.get("/performance/google", (req, res) => {
   const biz = ownedBusiness(email, bizId);
   if (!biz) return res.status(404).json({ error: "Business not found." });
   res.json(buildGooglePerformance(toCtx(biz)));
+});
+
+performanceRouter.get("/performance/sentiment", (req, res) => {
+  const email = res.locals.email as string;
+  const bizId = requireBusinessId(email, req, res);
+  if (!bizId) return;
+  const biz = ownedBusiness(email, bizId);
+  if (!biz) return res.status(404).json({ error: "Business not found." });
+  res.json(
+    bizId === DEMO_BUSINESS_ID
+      ? DEMO_SENTIMENT
+      : buildSentimentReport(db().reviews[bizId] ?? []),
+  );
 });

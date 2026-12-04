@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useActiveBusiness } from "../store/auth";
-import { useToast } from "../components/ui";
+import { Spinner, useToast } from "../components/ui";
 import { apiGetReviews } from "../lib/coreApi";
 import { apiGetActivities } from "../lib/agentApi";
-import { seedSentiment, siteStats, resultsSinceJoining } from "../data/seed";
+import { siteStats, resultsSinceJoining } from "../data/seed";
+import { apiGetSentiment } from "../lib/performanceApi";
 
 type Tab = "reviews" | "sentiment" | "ranking" | "google";
 
@@ -23,6 +24,7 @@ export default function HomePage() {
 
   const { data: reviews = [], isLoading } = useQuery({ queryKey: ["reviews"], queryFn: apiGetReviews });
   const { data: activities = [] } = useQuery({ queryKey: ["agentActivities"], queryFn: apiGetActivities });
+  const { data: sentiment } = useQuery({ queryKey: ["sentiment"], queryFn: apiGetSentiment });
   const recentActivity = activities.slice(0, 4);
 
   const stats = useMemo(() => {
@@ -200,22 +202,25 @@ export default function HomePage() {
       )}
 
       {tab === "sentiment" && (
+        !sentiment ? (
+          <Spinner label="Loading sentiment…" />
+        ) : (
         <div className="grid" style={{ marginTop: "1.1rem" }}>
           <div className="card">
-            <div className="card__title">AI Sentiment Analysis · updated {seedSentiment.updatedAt}</div>
-            <p>{seedSentiment.summary}</p>
+            <div className="card__title">AI Sentiment Analysis · updated {sentiment.updatedAt}</div>
+            <p>{sentiment.summary}</p>
           </div>
           <div className="grid grid--2">
             <div className="card">
               <div className="card__title" style={{ color: "var(--ds-main-green-dark)" }}>What's Going Well</div>
               <ul className="bullets">
-                {seedSentiment.whatsGoingWell.map((w) => <li key={w}>{w}</li>)}
+                {sentiment.whatsGoingWell.map((w) => <li key={w}>{w}</li>)}
               </ul>
             </div>
             <div className="card">
               <div className="card__title" style={{ color: "var(--ds-danger)" }}>Areas to Improve</div>
               <ul className="bullets">
-                {seedSentiment.areasToImprove.map((w) => <li key={w}>{w}</li>)}
+                {sentiment.areasToImprove.map((w) => <li key={w}>{w}</li>)}
               </ul>
             </div>
           </div>
@@ -226,7 +231,7 @@ export default function HomePage() {
                 <tr><th>Horizon</th><th>Task</th><th>Priority</th></tr>
               </thead>
               <tbody>
-                {seedSentiment.actionPlan.map((a) => (
+                {sentiment.actionPlan.map((a) => (
                   <tr key={a.task}>
                     <td>{a.horizon}</td>
                     <td>{a.task}</td>
@@ -241,6 +246,7 @@ export default function HomePage() {
             </table>
           </div>
         </div>
+        )
       )}
 
       {tab === "ranking" && (

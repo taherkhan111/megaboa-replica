@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
+import { buildSentimentReport, DEMO_SENTIMENT } from "../../src/lib/sentimentData";
 
 /**
  * API test suite — boots the Express server against a throwaway store
@@ -763,6 +764,50 @@ describe("validation & error paths", () => {
     assert.equal((await api("/locations-ex", { method: "POST", body: { businessId: DEMO } })).status, 400);
     assert.equal((await api("/locations-ex", { method: "POST", body: { businessId: "biz_nope", name: "x" } })).status, 404);
     assert.equal((await api(`/locations-ex${q("biz_nope")}`, { method: "DELETE" })).status, 404);
+  });
+});
+
+/* ============================================================= sentiment */
+
+describe("sentiment report", () => {
+  it("demo keeps its captured Sunny Café report", async () => {
+    const res = await api(`/performance/sentiment${q(DEMO)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.updatedAt, "2026-11-01");
+    assert.match(res.body.summary, /very positive/);
+    assert.equal(res.body.whatsGoingWell.length, 3);
+    assert.equal(res.body.actionPlan.length, 4);
+    assert.deepEqual(res.body, DEMO_SENTIMENT);
+  });
+
+  it("new business gets an empty-state report, deterministically", async () => {
+    const a = await api(`/performance/sentiment${q(qaBiz)}`);
+    assert.equal(a.status, 200);
+    assert.deepEqual(a.body.whatsGoingWell, []);
+    assert.deepEqual(a.body.areasToImprove, []);
+    assert.match(a.body.summary, /No reviews yet/);
+    assert.ok(a.body.actionPlan.length >= 1);
+    const b = await api(`/performance/sentiment${q(qaBiz)}`);
+    assert.deepEqual(a.body, b.body);
+    assert.equal((await api(`/performance/sentiment?businessId=biz_nope`)).status, 404);
+    assert.equal((await api(`/performance/sentiment${q(DEMO)}`, { auth: false })).status, 401);
+  });
+
+  it("derives strengths, friction and an action plan from real reviews", () => {
+    const sample = [
+      { id: "s1", reviewerName: "A", source: "Google", rating: 5, maxRating: 5, text: "Friendly staff and great coffee, quick service!", date: "2026-11-02T10:00:00", replied: false, hiddenFromWidgets: false },
+      { id: "s2", reviewerName: "B", source: "Google", rating: 2, maxRating: 5, text: "Long wait and it was noisy inside. Cold food too.", date: "2026-11-01T10:00:00", replied: false, hiddenFromWidgets: false },
+    ];
+    const r = buildSentimentReport(sample);
+    assert.ok(r.summary.includes("3.5/5 across 2 reviews"));
+    assert.ok(r.whatsGoingWell.length >= 2);
+    assert.ok(r.areasToImprove.length >= 2);
+    assert.ok(r.actionPlan.length >= 2);
+    assert.equal(r.updatedAt, "2026-11-02");
+    assert.deepEqual(buildSentimentReport(sample), r); // deterministic
+    const empty = buildSentimentReport([]);
+    assert.deepEqual(empty.whatsGoingWell, []);
+    assert.equal(empty.updatedAt, "");
   });
 });
 

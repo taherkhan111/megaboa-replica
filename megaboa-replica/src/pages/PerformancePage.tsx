@@ -4,14 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { useActiveBusiness } from "../store/auth";
 import { Spinner } from "../components/ui";
 import { apiGetReviews } from "../lib/coreApi";
-import { seedSentiment } from "../data/seed";
 import { availableKeywords } from "../lib/visibilityApi";
 import {
   apiGetCompetitors,
   apiGetGooglePerformance,
+  apiGetSentiment,
   reviewScore,
 } from "../lib/performanceApi";
-import { isDemoBusiness } from "../lib/scope";
 import type { Review } from "../types";
 
 type Tab = "reviews" | "sentiment" | "ranking" | "google";
@@ -79,6 +78,7 @@ export default function PerformancePage() {
   const { data: reviews = [], isLoading } = useQuery({ queryKey: ["reviews"], queryFn: apiGetReviews });
   const { data: competitors = [] } = useQuery({ queryKey: ["competitors"], queryFn: apiGetCompetitors });
   const { data: gperf } = useQuery({ queryKey: ["googlePerformance"], queryFn: apiGetGooglePerformance });
+  const { data: sentiment } = useQuery({ queryKey: ["sentiment"], queryFn: apiGetSentiment });
 
   const stats = useMemo(() => {
     const publicReviews = reviews.filter((r) => r.source !== "Private Feedback");
@@ -277,7 +277,7 @@ export default function PerformancePage() {
 
       {/* ---------------- Sentiment Analysis ---------------- */}
       {tab === "sentiment" && (
-        !hasReviews || !isDemoBusiness() ? (
+        !hasReviews ? (
           <div className="card" style={{ marginTop: "1.1rem", padding: "2.4rem 1.5rem", textAlign: "center" }}>
             <div style={{ fontSize: 34 }}>🤖</div>
             <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>AI Sentiment Analysis</h2>
@@ -285,16 +285,18 @@ export default function PerformancePage() {
               No customer feedback has been collected yet.
             </p>
           </div>
+        ) : !sentiment ? (
+          <Spinner label="Loading sentiment…" />
         ) : (
           <div className="grid" style={{ marginTop: "1.1rem" }}>
             <div className="card">
               <div className="row row--between wrap">
                 <div className="card__title" style={{ marginBottom: 0 }}>
-                  AI Sentiment Analysis · updated {seedSentiment.updatedAt}
+                  AI Sentiment Analysis · updated {sentiment.updatedAt}
                 </div>
-                <span className="small muted">Last updated on: {seedSentiment.updatedAt}</span>
+                <span className="small muted">Last updated on: {sentiment.updatedAt}</span>
               </div>
-              <p style={{ marginTop: "0.7rem" }}>{seedSentiment.summary}</p>
+              <p style={{ marginTop: "0.7rem" }}>{sentiment.summary}</p>
             </div>
             <div className="grid grid--2">
               <div className="card">
@@ -302,7 +304,7 @@ export default function PerformancePage() {
                   What's Going Well
                 </div>
                 <ul className="bullets">
-                  {seedSentiment.whatsGoingWell.map((w) => (
+                  {sentiment.whatsGoingWell.map((w) => (
                     <li key={w}>{w}</li>
                   ))}
                 </ul>
@@ -312,7 +314,7 @@ export default function PerformancePage() {
                   Areas to Improve
                 </div>
                 <ul className="bullets">
-                  {seedSentiment.areasToImprove.map((w) => (
+                  {sentiment.areasToImprove.map((w) => (
                     <li key={w}>{w}</li>
                   ))}
                 </ul>
@@ -329,7 +331,7 @@ export default function PerformancePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {seedSentiment.actionPlan.map((a) => (
+                  {sentiment.actionPlan.map((a) => (
                     <tr key={a.task}>
                       <td>{a.horizon}</td>
                       <td>{a.task}</td>

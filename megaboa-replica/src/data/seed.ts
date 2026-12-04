@@ -1,8 +1,9 @@
-import type { Review, SentimentReport } from "../types";
+import type { Review } from "../types";
 
 /**
- * Demo (Sunny Café) seed content. Server-side data seeds live in
- * server/seed.ts; only static demo constants remain here.
+ * Demo (Sunny Café) constants. seedReviews is the demo review seed the
+ * server imports (server/seed.ts); the rest are static dashboard stats.
+ * The captured sentiment report lives in lib/sentimentData.ts.
  */
 export const seedReviews: Review[] = [
   {
@@ -144,28 +145,6 @@ export const seedReviews: Review[] = [
     hiddenFromWidgets: false,
   },
 ];
-
-export const seedSentiment: SentimentReport = {
-  summary:
-    "Overall sentiment is very positive. Customers consistently praise the coffee quality, friendly staff and cozy atmosphere. Recurring friction points are weekend wait times and noise level during peak hours.",
-  whatsGoingWell: [
-    "Coffee and food quality mentioned in 82% of positive reviews",
-    "Staff friendliness highlighted 24 times this month",
-    "Pet-friendly patio is a differentiator competitors lack",
-  ],
-  areasToImprove: [
-    "Weekend wait times mentioned in 6 negative reviews",
-    "Noise level during morning rush",
-    "Limited vegan pastry options",
-  ],
-  actionPlan: [
-    { horizon: "Short term", task: "Add a second barista on Saturday mornings", priority: "High" },
-    { horizon: "Short term", task: "Reply to all unanswered reviews from the last 7 days", priority: "High" },
-    { horizon: "Medium term", task: "Introduce a queue-number system for peak hours", priority: "Medium" },
-    { horizon: "Long term", task: "Add acoustic panels to reduce patio noise", priority: "Low" },
-  ],
-  updatedAt: "2026-11-01",
-};
 
 export const siteStats = [
   { site: "Google", reviews: 8, rating: 4.6, recommended: 92, maxRating: 5 as const },
