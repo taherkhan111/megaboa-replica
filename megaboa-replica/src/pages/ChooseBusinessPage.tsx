@@ -1,0 +1,179 @@
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../store/auth";
+import { mockGoogleAccounts, mockGoogleLocations } from "../lib/mockApi";
+
+/** City suffixes of the mock Google locations ("Sunny Café — Brooklyn" → "Brooklyn"). */
+const LOCATION_CITIES = mockGoogleLocations.map((l) => l.split(" — ").pop() ?? l);
+
+export default function ChooseBusinessPage() {
+  const navigate = useNavigate();
+  const { businesses, selectBusiness, addBusiness, session, logout } = useAuth();
+
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [googleAccount, setGoogleAccount] = useState(mockGoogleAccounts[0]);
+  const [cities, setCities] = useState<string[]>([]);
+  const [error, setError] = useState("");
+
+  async function submitAdd(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (name.trim().length < 2) return setError("Enter your business name.");
+    if (cities.length === 0) return setError("Select at least one location.");
+    const fullName = name.trim();
+    try {
+      const id = await addBusiness(
+        fullName,
+        googleAccount,
+        cities.map((c) => `${fullName} — ${c}`),
+        category.trim() || undefined,
+      );
+      selectBusiness(id);
+      navigate("/home", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  return (
+    <div className="choose">
+      <div className="choose__inner">
+        <div className="onb__brand">MEGABOA</div>
+        <h1>Select your Business</h1>
+        <p className="muted">You can switch businesses at any time from the top bar.</p>
+
+        <div className="choose__grid">
+          {businesses.map((b) => (
+            <button
+              key={b.id}
+              className="choose__card"
+              onClick={() => {
+                selectBusiness(b.id);
+                navigate("/home", { replace: true });
+              }}
+            >
+              <div className="choose__avatar">{b.name.slice(0, 1)}</div>
+              <div>
+                <div style={{ fontWeight: 700 }}>{b.name}</div>
+                <div className="muted small">{b.category}</div>
+                <div className="small" style={{ color: "var(--brand-dark)" }}>
+                  {b.locations.length} location{b.locations.length > 1 ? "s" : ""}
+                </div>
+              </div>
+              <span className="choose__arrow">→</span>
+            </button>
+          ))}
+
+          {!adding && (
+            <button className="choose__card choose__card--add" onClick={() => setAdding(true)}>
+              <div className="choose__avatar choose__avatar--add">+</div>
+              <div style={{ fontWeight: 700 }}>Add another business</div>
+            </button>
+          )}
+        </div>
+
+        {adding && (
+          <form className="choose__form" onSubmit={submitAdd}>
+            <div className="row row--between">
+              <h2 style={{ fontSize: 17, margin: 0 }}>New business</h2>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setAdding(false); setError(""); }}>
+                Cancel
+              </button>
+            </div>
+
+            <div className="field">
+              <label>Business name</label>
+              <input
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Joe's Pizza"
+                autoFocus
+              />
+            </div>
+
+            <div className="field">
+              <label>Category (optional)</label>
+              <input
+                className="input"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g. Restaurant"
+              />
+            </div>
+
+            <div className="field">
+              <label>Google account</label>
+              <select className="select" value={googleAccount} onChange={(e) => setGoogleAccount(e.target.value)}>
+                {mockGoogleAccounts.map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label>Locations</label>
+              <div className="choose__locs">
+                {LOCATION_CITIES.map((city) => {
+                  const on = cities.includes(city);
+                  return (
+                    <label key={city} className={`choose__loc ${on ? "is-on" : ""}`}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => setCities(on ? cities.filter((c) => c !== city) : [...cities, city])}
+                      />
+                      <span>{name.trim() || "New Business"} — {city}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {error && <p className="onb__error">{error}</p>}
+
+            <p className="muted small" style={{ margin: 0 }}>
+              New businesses start with an empty dashboard — no demo reviews, website or profile content.
+            </p>
+            <button className="btn btn--brand" type="submit">Create business →</button>
+          </form>
+        )}
+
+        <div className="row row--between" style={{ marginTop: "1.6rem" }}>
+          <span className="muted small">{session?.email}</span>
+          <button
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              logout();
+              navigate("/login", { replace: true });
+            }}
+          >
+            Log out
+          </button>
+        </div>
+      </div>
+
+      <style>{`
+        .choose { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--brand); padding: 1.5rem; }
+        .choose__inner { width: min(560px, 94vw); background: #fff; border-radius: var(--ds-radius-lg); padding: 2rem; }
+        .choose__inner h1 { font-size: 26px; margin-top: 0.9rem; }
+        .choose__grid { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1.3rem; }
+        .choose__card { display: flex; align-items: center; gap: 0.9rem; text-align: left; background: #fff; border: 1px solid var(--ds-main-border); border-radius: var(--ds-radius-lg); padding: 0.9rem 1rem; cursor: pointer; transition: border-color .15s, box-shadow .15s; font-size: 14px; }
+        .choose__card:hover { border-color: var(--brand); box-shadow: var(--shadow-md); }
+        .choose__card--add { border-style: dashed; color: var(--brand-dark); }
+        .choose__avatar { width: 42px; height: 42px; border-radius: 12px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0; }
+        .choose__avatar--add { background: #eef6e4; color: var(--brand-dark); font-size: 22px; }
+        .choose__arrow { margin-left: auto; color: var(--ds-primary-20); font-size: 18px; }
+        .choose__form { margin-top: 0.9rem; border: 1px solid var(--ds-main-border); border-radius: var(--ds-radius-lg); padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+        .choose__form h2 { margin-top: 0; }
+        .choose__form .field { display: flex; flex-direction: column; gap: 0.3rem; }
+        .choose__form label { font-size: 12.5px; font-weight: 600; color: var(--ds-text-2); }
+        .choose__locs { display: flex; flex-direction: column; gap: 0.35rem; }
+        .choose__loc { display: flex; align-items: center; gap: 0.5rem; font-size: 13.5px; border: 1px solid var(--ds-main-border); border-radius: 10px; padding: 0.45rem 0.6rem; cursor: pointer; }
+        .choose__loc.is-on { border-color: var(--brand); background: #f4faec; }
+      `}</style>
+    </div>
+  );
+}

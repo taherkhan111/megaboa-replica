@@ -1,0 +1,783 @@
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, before, describe, it } from "node:test";
+
+/**
+ * API test suite — boots the Express server against a throwaway store
+ * (STORE_PATH) and exercises every endpoint family: auth, businesses,
+ * reviews, engagement (contacts/templates/campaigns/quick requests/review
+ * link), people (employees/widget/opt-in), visibility, agents, settings and
+ * the performance dashboard. The canonical server/data/store.json is never
+ * touched.
+ *
+ * Run: npm test   (node --import tsx --test server/test/api.test.ts)
+ */
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const PORT = 5199;
+const BASE = `http://127.0.0.1:${PORT}/api`;
+const tsxCli = join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
+
+const DEMO = "biz_1795009498853";
+
+let child: ChildProcess | null = null;
+let tmpDir = "";
+let token = "";
+let stderrBuf = "";
+/** The isolated business created by the businesses block, reused below. */
+let qaBiz = "";
+
+interface Res {
+  status: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  body: any;
+}
+
+async function api(path: string, opts: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<Res> {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (opts.auth !== false) headers.authorization = `Bearer ${token}`;
+  const r = await fetch(`${BASE}${path}`, {
+    method: opts.method ?? "GET",
+    headers,
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  let body = null;
+  try {
+    body = await r.json();
+  } catch {
+    /* non-JSON body */
+  }
+  return { status: r.status, body };
+}
+
+const q = (bizId: string) => `?businessId=${encodeURIComponent(bizId)}`;
+
+before(async () => {
+  tmpDir = mkdtempSync(join(tmpdir(), "megaboa-test-"));
+  child = spawn(process.execPath, [tsxCli, "server/index.ts"], {
+    cwd: ROOT,
+    env: { ...process.env, PORT: String(PORT), STORE_PATH: join(tmpDir, "store.json"), NODE_ENV: "test" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stderr?.on("data", (d) => {
+    stderrBuf += d.toString();
+  });
+
+  let up = false;
+  for (let i = 0; i < 60 && !up; i++) {
+    try {
+      up = (await fetch(`${BASE}/health`)).ok;
+    } catch {
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  if (!up) throw new Error(`test server did not start:\n${stderrBuf}`);
+
+  const login = await api("/auth/login", {
+    method: "POST",
+    body: { email: "demo@megaboa.com", password: "demo1234" },
+    auth: false,
+  });
+  assert.equal(login.status, 200);
+  token = login.body.token as string;
+});
+
+after(() => {
+  child?.kill();
+  if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
+});
+
+/* ================================================================== auth */
+
+describe("auth", () => {
+  it("validates the bearer session", async () => {
+    const res = await api("/auth/session");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.email, "demo@megaboa.com");
+  });
+
+  it("rejects missing/invalid credentials", async () => {
+    const noAuth = await api("/auth/session", { auth: false });
+    assert.equal(noAuth.status, 401);
+    const badEmail = await api("/auth/login", { method: "POST", body: { email: "nope", password: "1234" }, auth: false });
+    assert.equal(badEmail.status, 400);
+    const shortPw = await api("/auth/login", { method: "POST", body: { email: "a@b.co", password: "12" }, auth: false });
+    assert.equal(shortPw.status, 401);
+  });
+
+  it("signs in any email with a password ≥ 4 chars", async () => {
+    const res = await api("/auth/login", { method: "POST", body: { email: "qa@example.com", password: "test1234" }, auth: false });
+    assert.equal(res.status, 200);
+    assert.ok(res.body.token);
+    assert.equal(res.body.email, "qa@example.com");
+  });
+
+  it("issues a session via magic link", async () => {
+    const link = await api("/auth/magic-link", { method: "POST", body: { email: "magic@example.com" }, auth: false });
+    assert.equal(link.status, 200);
+    const verify = await api("/auth/verify", { method: "POST", body: { email: "magic@example.com", token: link.body.token }, auth: false });
+    assert.equal(verify.status, 200);
+    const session = await api("/auth/session", { auth: false, method: "GET" });
+    // separate token — check it directly
+    const r = await fetch(`${BASE}/auth/session`, { headers: { authorization: `Bearer ${verify.body.token}` } });
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).email, "magic@example.com");
+    assert.equal(session.status, 401);
+  });
+});
+
+/* =========================================================== businesses */
+
+describe("businesses", () => {
+  it("lists the seeded demo businesses", async () => {
+    const res = await api("/businesses");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 2);
+    assert.deepEqual(res.body.map((b: { id: string }) => b.id).sort(), [DEMO, "biz_1795072892139"].sort());
+  });
+
+  it("creates a fully isolated business (no seeds)", async () => {
+    const res = await api("/businesses", {
+      method: "POST",
+      body: { name: "QA Bakery", category: "Bakery", locations: ["QA Bakery — Downtown"] },
+    });
+    assert.equal(res.status, 201);
+    qaBiz = res.body.id as string;
+    assert.ok(qaBiz.startsWith("biz_"));
+    assert.deepEqual(res.body.locations, ["QA Bakery — Downtown"]);
+
+    for (const [path, len] of [
+      [`/reviews${q(qaBiz)}`, 0],
+      [`/contacts${q(qaBiz)}`, 0],
+      [`/templates${q(qaBiz)}`, 0],
+      [`/campaigns${q(qaBiz)}`, 0],
+      [`/quick-requests${q(qaBiz)}`, 0],
+      [`/employees${q(qaBiz)}`, 0],
+      [`/topics${q(qaBiz)}`, 0],
+      [`/social-posts${q(qaBiz)}`, 0],
+    ] as const) {
+      const r = await api(path);
+      assert.equal(r.status, 200, path);
+      assert.equal(r.body.length, len, path);
+    }
+  });
+
+  it("404s for businesses you do not own", async () => {
+    const list = await api("/reviews?businessId=biz_nope");
+    assert.equal(list.status, 404);
+    const patch = await api("/businesses/biz_nope", { method: "PATCH", body: { name: "x" } });
+    assert.equal(patch.status, 404);
+  });
+});
+
+/* =============================================================== reviews */
+
+describe("reviews", () => {
+  it("demo has the 12 seeded reviews", async () => {
+    const res = await api(`/reviews${q(DEMO)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 12);
+  });
+
+  it("reply round-trip: PUT → delete", async () => {
+    const list = await api(`/reviews${q(DEMO)}`);
+    const target = list.body.find((r: { replied: boolean }) => !r.replied);
+    assert.ok(target, "an unreplied review exists");
+
+    const saved = await api(`/reviews/${target.id}`, { method: "PUT", body: { reply: "Thanks for visiting!" } });
+    assert.equal(saved.status, 200);
+    assert.ok(saved.body.find((r: { id: string }) => r.id === target.id).replied);
+
+    const cleared = await api(`/reviews/${target.id}/reply`, { method: "DELETE" });
+    assert.equal(cleared.status, 200);
+    assert.equal(cleared.body.find((r: { id: string }) => r.id === target.id).replied, false);
+  });
+
+  it("generates an AI reply on the server", async () => {
+    const list = await api(`/reviews${q(DEMO)}`);
+    const target = list.body[0];
+    const res = await api(`/reviews/${target.id}/ai-reply`, { method: "POST" });
+    assert.equal(res.status, 200);
+    assert.ok(typeof res.body.reply === "string" && res.body.reply.length > 20);
+  });
+
+  it("toggles widget visibility", async () => {
+    const list = await api(`/reviews${q(DEMO)}`);
+    const target = list.body[0];
+    const before = !!target.hiddenFromWidgets;
+    const res = await api(`/reviews/${target.id}/toggle-visibility`, { method: "POST" });
+    assert.equal(res.body.find((r: { id: string }) => r.id === target.id).hiddenFromWidgets, !before);
+    // restore
+    await api(`/reviews/${target.id}/toggle-visibility`, { method: "POST" });
+  });
+});
+
+/* ============================================================ engagement */
+
+describe("contacts", () => {
+  it("is never seeded", async () => {
+    const res = await api(`/contacts${q(DEMO)}`);
+    assert.deepEqual(res.body, []);
+  });
+
+  it("create → delete round-trip", async () => {
+    const created = await api("/contacts", {
+      method: "POST",
+      body: { businessId: DEMO, contact: { id: "c_test", firstName: "Temp", lastName: "Contact", email: "t@example.com", phone: "+1 555-000-0000", addedAt: "2026-12-04", tags: [] } },
+    });
+    assert.equal(created.body.length, 1);
+    const deleted = await api(`/contacts/c_test${q(DEMO)}`, { method: "DELETE" });
+    assert.equal(deleted.body.length, 0);
+  });
+
+  it("parses CSV imports server-side", async () => {
+    const res = await api("/contacts/import", {
+      method: "POST",
+      body: { businessId: DEMO, csv: "firstName,lastName,email,phone\nTest,Importer,importer@example.com,+1 555-000-0002\n" },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.imported, 1);
+    assert.equal(res.body.list.length, 1);
+    assert.equal(res.body.list[0].firstName, "Test");
+    await api(`/contacts/${res.body.list[0].id}${q(DEMO)}`, { method: "DELETE" });
+    assert.equal((await api(`/contacts${q(DEMO)}`)).body.length, 0);
+  });
+});
+
+describe("templates", () => {
+  it("demo seeds 3, new business starts empty", async () => {
+    assert.equal((await api(`/templates${q(DEMO)}`)).body.length, 3);
+    assert.equal((await api(`/templates${q(qaBiz)}`)).body.length, 0);
+  });
+
+  it("create → delete round-trip", async () => {
+    const template = { id: "tpl_test", name: "QA Template", channel: "SMS", status: "Active", subject: "", body: "hi", date: "2026-12-04" };
+    const created = await api("/templates", { method: "POST", body: { businessId: DEMO, template } });
+    assert.equal(created.body.length, 4);
+    const deleted = await api(`/templates/tpl_test${q(DEMO)}`, { method: "DELETE" });
+    assert.equal(deleted.body.length, 3);
+  });
+});
+
+describe("campaigns", () => {
+  it("is never seeded", async () => {
+    assert.equal((await api(`/campaigns${q(DEMO)}`)).body.length, 0);
+  });
+
+  it("create → delete round-trip", async () => {
+    const campaign = { id: "cmp_test", name: "QA Campaign", channel: "Email", status: "Draft", listType: "all", contactCount: 0, delivered: 0, date: "2026-12-04", templateId: "tpl_1" };
+    const created = await api("/campaigns", { method: "POST", body: { businessId: DEMO, campaign } });
+    assert.equal(created.body.length, 1);
+    const deleted = await api(`/campaigns/cmp_test${q(DEMO)}`, { method: "DELETE" });
+    assert.equal(deleted.body.length, 0);
+  });
+});
+
+describe("quick requests", () => {
+  it("is never seeded; send appends a row", async () => {
+    assert.equal((await api(`/quick-requests${q(DEMO)}`)).body.length, 0);
+    const request = { id: "qr_test", recipientNames: ["Temp Contact"], templateName: "Post-Visit SMS", channel: "SMS", status: "Sent", date: "2026-12-04" };
+    const created = await api("/quick-requests", { method: "POST", body: { businessId: DEMO, request } });
+    assert.equal(created.body.length, 1);
+    assert.equal((await api(`/quick-requests${q(qaBiz)}`)).body.length, 0);
+  });
+});
+
+describe("review link", () => {
+  it("demo keeps its captured short URL; new business derives a slug", async () => {
+    const demo = await api(`/review-link${q(DEMO)}`);
+    assert.equal(demo.body.shortUrl, "review.sunnycafe.co/r/brooklyn");
+    const qa = await api(`/review-link${q(qaBiz)}`);
+    assert.equal(qa.body.shortUrl, "review.qa-bakery.co/r/qa-bakery");
+  });
+
+  it("PUT persists settings", async () => {
+    const before = (await api(`/review-link${q(DEMO)}`)).body;
+    await api("/review-link", { method: "PUT", body: { businessId: DEMO, settings: { ...before, ratingThreshold: 4 } } });
+    const after = await api(`/review-link${q(DEMO)}`);
+    assert.equal(after.body.ratingThreshold, 4);
+    assert.equal(after.body.shortUrl, before.shortUrl);
+  });
+});
+
+/* =========================================================== people 2B */
+
+describe("employees", () => {
+  it("demo seeds 5, new business starts empty", async () => {
+    assert.equal((await api(`/employees${q(DEMO)}`)).body.length, 5);
+    assert.equal((await api(`/employees${q(qaBiz)}`)).body.length, 0);
+  });
+
+  it("create → delete round-trip", async () => {
+    const employee = { id: "emp_test", name: "QA Barista", aliases: [], role: "Barista", active: true, visits: 0, attributedReviews: 0, joinedAt: "2026-12-04" };
+    const created = await api("/employees", { method: "POST", body: { businessId: DEMO, employee } });
+    assert.equal(created.body.length, 6);
+    const deleted = await api(`/employees/emp_test${q(DEMO)}`, { method: "DELETE" });
+    assert.equal(deleted.body.length, 5);
+  });
+});
+
+describe("widget + opt-in", () => {
+  it("widget settings round-trip", async () => {
+    const before = (await api(`/widgets${q(DEMO)}`)).body;
+    assert.ok(before.type && Array.isArray(before.sources));
+    await api("/widgets", { method: "PUT", body: { businessId: DEMO, settings: { ...before, minRating: 3 } } });
+    assert.equal((await api(`/widgets${q(DEMO)}`)).body.minRating, 3);
+    // new business gets a neutral default (not demo's saved state)
+    const qa = await api(`/widgets${q(qaBiz)}`);
+    assert.notEqual(qa.body.minRating, 3);
+  });
+
+  it("opt-in settings round-trip", async () => {
+    const before = (await api(`/optin${q(DEMO)}`)).body;
+    assert.ok(before.shortUrl.includes("sunnycafe"));
+    await api("/optin", { method: "PUT", body: { businessId: DEMO, settings: { ...before, title: "QA Title" } } });
+    assert.equal((await api(`/optin${q(DEMO)}`)).body.title, "QA Title");
+    const qa = await api(`/optin${q(qaBiz)}`);
+    assert.ok(qa.body.shortUrl.includes("qa-bakery"));
+  });
+
+  it("public submit creates a Newsletter contact", async () => {
+    const res = await api("/optin/submit", {
+      method: "POST",
+      body: { businessId: DEMO, data: { firstName: "News", lastName: "Reader", email: "news@example.com", phone: "+1 555-000-0003" } },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.contact.tags, ["Newsletter"]);
+    const contacts = await api(`/contacts${q(DEMO)}`);
+    assert.equal(contacts.body.length, 1);
+    await api(`/contacts/${res.body.contact.id}${q(DEMO)}`, { method: "DELETE" });
+    assert.equal((await api(`/contacts${q(DEMO)}`)).body.length, 0);
+  });
+});
+
+/* ============================================================ visibility */
+
+describe("visibility", () => {
+  it("rank analysis is deterministic (49-point grid)", async () => {
+    const path = `/rank-analysis${q(DEMO)}&keyword=coffee&radius=1&month=2026-11`;
+    const a = await api(path);
+    const b = await api(path);
+    assert.equal(a.status, 200);
+    assert.equal(a.body.points.length, 49);
+    assert.deepEqual(a.body, b.body);
+  });
+
+  it("AI ranking covers the 4 providers with your business included", async () => {
+    const res = await api(`/ai-ranking${q(DEMO)}&keyword=coffee&radius=1`);
+    assert.equal(res.body.length, 4);
+    assert.ok(res.body.some((p: { candidates: { isYou: boolean }[] }) => p.candidates.some((c) => c.isYou)));
+  });
+
+  it("GBP: demo profile vs PUT round-trip", async () => {
+    const demo = await api(`/gbp${q(DEMO)}`);
+    assert.equal(demo.body.info.businessName, "Sunny Café");
+    await api("/gbp", { method: "PUT", body: { businessId: DEMO, profile: { ...demo.body, info: { ...demo.body.info, description: "QA description" } } } });
+    assert.equal((await api(`/gbp${q(DEMO)}`)).body.info.description, "QA description");
+  });
+
+  it("website: demo theme vs PUT round-trip", async () => {
+    const demo = await api(`/website${q(DEMO)}`);
+    assert.equal(demo.body.theme, "olive");
+    await api("/website", { method: "PUT", body: { businessId: DEMO, settings: { ...demo.body, metaTitle: "QA Meta" } } });
+    assert.equal((await api(`/website${q(DEMO)}`)).body.metaTitle, "QA Meta");
+    const qa = await api(`/website${q(qaBiz)}`);
+    assert.notEqual(qa.body.metaTitle, "QA Meta");
+  });
+
+  it("social posts: never seeded, create → delete", async () => {
+    assert.equal((await api(`/social-posts${q(DEMO)}`)).body.length, 0);
+    const post = { id: "sp_test", type: "Post", platforms: ["Facebook"], description: "QA post", mediaEmoji: "☕", status: "Published", date: "2026-12-04" };
+    const created = await api("/social-posts", { method: "POST", body: { businessId: DEMO, post } });
+    assert.equal(created.body.length, 1);
+    const deleted = await api(`/social-posts/sp_test${q(DEMO)}`, { method: "DELETE" });
+    assert.equal(deleted.body.length, 0);
+  });
+});
+
+/* =============================================================== agents */
+
+describe("agents", () => {
+  it("agent settings: demo enabled vs new business neutral", async () => {
+    const demo = await api(`/agent-settings${q(DEMO)}`);
+    assert.equal(demo.body.seo.enabled, true);
+    assert.ok(demo.body.seo.keywords.includes("coffee"));
+    const qa = await api(`/agent-settings${q(qaBiz)}`);
+    assert.equal(qa.body.seo.enabled, false);
+    assert.equal(qa.body.social.enabled, false);
+    assert.equal(qa.body.geo.enabled, false);
+  });
+
+  it("agent settings PUT persists over the defaults", async () => {
+    const before = (await api(`/agent-settings${q(DEMO)}`)).body;
+    await api("/agent-settings", { method: "PUT", body: { businessId: DEMO, settings: { ...before, seo: { ...before.seo, tone: "Friendly" } } } });
+    const after = await api(`/agent-settings${q(DEMO)}`);
+    assert.equal(after.body.seo.tone, "Friendly");
+    assert.equal(after.body.seo.enabled, true); // untouched fields survive
+  });
+
+  it("topics: demo seeds 4, CRUD round-trip, new business empty", async () => {
+    assert.equal((await api(`/topics${q(DEMO)}`)).body.length, 4);
+    const topic = { id: "tp_test", title: "QA Topic", description: "desc" };
+    assert.equal((await api("/topics", { method: "POST", body: { businessId: DEMO, topic } })).body.length, 5);
+    assert.equal((await api(`/topics/tp_test${q(DEMO)}`, { method: "DELETE" })).body.length, 4);
+    assert.equal((await api(`/topics${q(qaBiz)}`)).body.length, 0);
+  });
+
+  it("articles: demo seeds 2 (Published + Pending)", async () => {
+    const res = await api(`/articles${q(DEMO)}`);
+    assert.equal(res.body.length, 2);
+    assert.deepEqual(res.body.map((a: { status: string }) => a.status).sort(), ["Pending", "Published"]);
+  });
+
+  it("activity feed: demo seeds 5", async () => {
+    assert.equal((await api(`/activities${q(DEMO)}`)).body.length, 5);
+    assert.equal((await api(`/activities${q(qaBiz)}`)).body.length, 0);
+  });
+
+  it("cover library: demo seeds 3, CRUD round-trip", async () => {
+    assert.equal((await api(`/library${q(DEMO)}`)).body.length, 3);
+    const photo = { id: "lib_test", src: "☕", used: false, addedAt: "2026-12-04" };
+    assert.equal((await api("/library", { method: "POST", body: { businessId: DEMO, photo } })).body.length, 4);
+    assert.equal((await api(`/library/lib_test${q(DEMO)}`, { method: "DELETE" })).body.length, 3);
+  });
+
+  it("chat: seed conversation + live plan (tool + stats)", async () => {
+    const convos = await api(`/conversations${q(DEMO)}`);
+    assert.equal(convos.body.length, 1);
+    assert.equal(convos.body[0].messages.length, 4);
+
+    const toolPlan = await api("/chat/plan", { method: "POST", body: { businessId: DEMO, text: "reply to my reviews" } });
+    assert.equal(toolPlan.body.tool.name, "bulk_reply_reviews");
+
+    const statsPlan = await api("/chat/plan", { method: "POST", body: { businessId: DEMO, text: "how many reviews do I have?" } });
+    assert.ok(/review/i.test(statsPlan.body.text));
+    assert.equal(statsPlan.body.tool ?? null, null);
+
+    // CRUD: add + delete a conversation
+    const convo = { id: "cv_test", title: "QA Chat", messages: [], updatedAt: "2026-12-04T10:00:00" };
+    assert.equal((await api("/conversations", { method: "POST", body: { businessId: DEMO, conversation: convo } })).body.length, 2);
+    assert.equal((await api(`/conversations/cv_test${q(DEMO)}`, { method: "DELETE" })).body.length, 1);
+  });
+
+  it("bulk reply cycle: start → stop → reset", async () => {
+    const start = await api("/bulk-reply/start", { method: "POST", body: { businessId: DEMO } });
+    assert.equal(start.body.status, "inProgress");
+    assert.equal(start.body.planned, 5); // Google safe cap of 5/day
+    const stop = await api("/bulk-reply/stop", { method: "POST", body: { businessId: DEMO } });
+    assert.equal(stop.body.status, "stopped");
+    const reset = await api("/bulk-reply/reset", { method: "POST", body: { businessId: DEMO } });
+    assert.equal(reset.body.planned, 0);
+  });
+});
+
+/* ============================================================= settings */
+
+describe("settings", () => {
+  it("limits: demo usage + Gold plan vs new business Free/zero", async () => {
+    const demo = await api(`/limits${q(DEMO)}`);
+    assert.deepEqual(demo.body.usage, { sms: 42, email: 613, whatsapp: 27, aiTokens: 412_500 });
+    assert.equal(demo.body.plan.id, "gold");
+    const qa = await api(`/limits${q(qaBiz)}`);
+    assert.deepEqual(qa.body.usage, { sms: 0, email: 0, whatsapp: 0, aiTokens: 0 });
+    assert.equal(qa.body.plan.id, "free");
+  });
+
+  it("usage bump persists", async () => {
+    const res = await api("/usage", { method: "POST", body: { businessId: DEMO, channel: "sms", amount: 3 } });
+    assert.equal(res.body.sms, 45);
+    assert.equal((await api(`/limits${q(DEMO)}`)).body.usage.sms, 45);
+  });
+
+  it("billing: plan, funds, coupons (valid + invalid)", async () => {
+    const before = await api(`/billing${q(DEMO)}`);
+    assert.equal(before.body.state.planId, "gold");
+    assert.equal(before.body.state.credits, 4250);
+
+    const silver = await api("/billing/plan", { method: "POST", body: { businessId: DEMO, planId: "silver" } });
+    assert.equal(silver.body.planId, "silver");
+    const funds = await api("/billing/funds", { method: "POST", body: { businessId: DEMO } });
+    assert.equal(funds.body.credits, 5250);
+
+    const coupon = await api("/billing/coupon", { method: "POST", body: { businessId: DEMO, code: "save20" } });
+    assert.equal(coupon.body.coupon, "SAVE20");
+    const invalid = await api("/billing/coupon", { method: "POST", body: { businessId: DEMO, code: "NOPE" } });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.error, "invalidCoupon");
+    const removed = await api(`/billing/coupon${q(DEMO)}`, { method: "DELETE" });
+    assert.equal(removed.body.coupon, null);
+
+    const unknownPlan = await api("/billing/plan", { method: "POST", body: { businessId: DEMO, planId: "diamond" } });
+    assert.equal(unknownPlan.status, 400);
+  });
+
+  it("account: stable API key, patch, regenerate", async () => {
+    const a = await api(`/account${q(DEMO)}`);
+    const b = await api(`/account${q(DEMO)}`);
+    assert.equal(a.body.apiKey, b.body.apiKey);
+    assert.ok(a.body.apiKey.startsWith("mb_live_sk_"));
+    assert.equal(a.body.fullName, "Demo");
+    assert.equal(a.body.billingInfo.city, "Brooklyn");
+
+    const patched = await api("/account", { method: "PATCH", body: { businessId: DEMO, patch: { fullName: "Sunny Owner" } } });
+    assert.equal(patched.body.fullName, "Sunny Owner");
+    assert.equal(patched.body.apiKey, a.body.apiKey);
+
+    const regenerated = await api("/account/regenerate-key", { method: "POST", body: { businessId: DEMO } });
+    assert.notEqual(regenerated.body.apiKey, a.body.apiKey);
+
+    const qa = await api(`/account${q(qaBiz)}`);
+    assert.equal(qa.body.billingInfo, null);
+    assert.notEqual(qa.body.fullName, "Sunny Owner");
+  });
+
+  it("team: owner + 2 staff vs owner-only, CRUD", async () => {
+    const demo = await api(`/team${q(DEMO)}`);
+    assert.equal(demo.body.length, 3);
+    assert.deepEqual(demo.body.map((m: { role: string }) => m.role), ["Owner", "Staff", "Staff"]);
+    assert.equal(demo.body[0].isYou, true);
+
+    const member = { id: "tm_test", fullName: "QA Member", email: "qa.member@example.com", role: "Staff", language: "English", locations: [], welcomeEmail: false };
+    assert.equal((await api("/team", { method: "POST", body: { businessId: DEMO, member } })).body.length, 4);
+    assert.equal((await api(`/team/tm_test${q(DEMO)}`, { method: "DELETE" })).body.length, 3);
+
+    const qa = await api(`/team${q(qaBiz)}`);
+    assert.equal(qa.body.length, 1);
+    assert.equal(qa.body[0].role, "Owner");
+    assert.equal(qa.body[0].isYou, true);
+  });
+
+  it("notifications: demo seeds vs neutral defaults, PUT round-trip", async () => {
+    const demo = await api(`/notifications${q(DEMO)}`);
+    assert.equal(demo.body.events.daily_summary, true);
+    assert.deepEqual(demo.body.emails, ["hello@sunnycafe.com"]);
+    await api("/notifications", { method: "PUT", body: { businessId: DEMO, prefs: { ...demo.body, events: { ...demo.body.events, daily_summary: false } } } });
+    assert.equal((await api(`/notifications${q(DEMO)}`)).body.events.daily_summary, false);
+
+    const qa = await api(`/notifications${q(qaBiz)}`);
+    assert.equal(qa.body.events.daily_summary, false);
+    assert.equal(qa.body.events.new_review, true); // baseline always on
+    assert.deepEqual(qa.body.emails, []);
+  });
+
+  it("history: demo seeds, AI log bumps token quota, message log appends", async () => {
+    const demo = await api(`/history${q(DEMO)}`);
+    assert.equal(demo.body.messages.length, 6);
+    assert.equal(demo.body.ai.length, 7);
+
+    const tokensBefore = (await api(`/limits${q(DEMO)}`)).body.usage.aiTokens;
+    const ai = await api("/history/ai", { method: "POST", body: { businessId: DEMO, feature: "review_reply", tokens: 500 } });
+    assert.equal(ai.body.ai.length, 8);
+    assert.equal(ai.body.ai[0].feature, "review_reply");
+    assert.equal((await api(`/limits${q(DEMO)}`)).body.usage.aiTokens, tokensBefore + 500);
+
+    const msg = await api("/history/message", {
+      method: "POST",
+      body: { businessId: DEMO, entry: { contactName: "QA Person", contactMethod: "+1 000", channel: "SMS", category: "quick_request", date: "2026-12-04 10:00", status: "sent", message: "hello" } },
+    });
+    assert.equal(msg.body.messages.length, 7);
+
+    const qa = await api(`/history${q(qaBiz)}`);
+    assert.equal(qa.body.messages.length, 0);
+    assert.equal(qa.body.ai.length, 0);
+  });
+
+  it("integrations: demo connected vs neutral, PUT round-trip", async () => {
+    const demo = await api(`/integrations${q(DEMO)}`);
+    assert.equal(demo.body.reviewSites.google.connected, true);
+    assert.equal(demo.body.reviewSites.yelp.connected, true);
+    assert.equal(demo.body.social.facebook.connected, true);
+    await api("/integrations", { method: "PUT", body: { businessId: DEMO, state: { ...demo.body, whatsapp: null } } });
+    assert.equal((await api(`/integrations${q(DEMO)}`)).body.whatsapp, null);
+
+    const qa = await api(`/integrations${q(qaBiz)}`);
+    assert.equal(qa.body.reviewSites.google.connected, true);
+    assert.equal(Object.keys(qa.body.social).length, 0);
+  });
+
+  it("location extras: ensure vs business.locations, patch + prune", async () => {
+    const demo = await api(`/locations-ex${q(DEMO)}`);
+    const entry = demo.body["Sunny Café — Brooklyn"];
+    assert.ok(entry?.id.startsWith("loc_"));
+    assert.equal(entry.twoWaySms, true);
+
+    const patched = await api("/locations-ex", { method: "POST", body: { businessId: DEMO, name: "Sunny Café — Brooklyn", patch: { twoWaySms: false } } });
+    assert.equal(patched.body["Sunny Café — Brooklyn"].twoWaySms, false);
+    assert.equal(patched.body["Sunny Café — Brooklyn"].id, entry.id);
+
+    await api(`/locations-ex${q(DEMO)}&name=${encodeURIComponent("Sunny Café — Brooklyn")}`, { method: "DELETE" });
+    const after = await api(`/locations-ex${q(DEMO)}`);
+    // still a current location → re-ensured on read, without the saved extras
+    assert.ok(after.body["Sunny Café — Brooklyn"]);
+    assert.equal(after.body["Sunny Café — Brooklyn"].twoWaySms, undefined);
+
+    const qa = await api(`/locations-ex${q(qaBiz)}`);
+    assert.ok(qa.body["QA Bakery — Downtown"]?.id.startsWith("loc_"));
+    assert.equal(qa.body["QA Bakery — Downtown"].twoWaySms, undefined);
+  });
+});
+
+/* ========================================================== performance */
+
+describe("performance dashboard", () => {
+  it("demo gets the captured Brooklyn café market", async () => {
+    const res = await api(`/performance/competitors${q(DEMO)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 7);
+    assert.equal(res.body[0].name, "Brooklyn Bean & Brew");
+    assert.equal(res.body[0].reviews, 214);
+  });
+
+  it("new business gets a deterministic market of its own", async () => {
+    const a = await api(`/performance/competitors${q(qaBiz)}`);
+    const b = await api(`/performance/competitors${q(qaBiz)}`);
+    assert.equal(a.body.length, 7);
+    assert.deepEqual(a.body, b.body);
+    assert.ok(a.body.some((p: { name: string }) => p.name === "Downtown Bakery Co."));
+    assert.ok(!a.body.some((p: { name: string }) => p.name === "Brooklyn Bean & Brew"));
+  });
+
+  it("demo Google performance mirrors the captured report", async () => {
+    const res = await api(`/performance/google${q(DEMO)}`);
+    assert.equal(res.body.searchViews, 1620);
+    assert.equal(res.body.mapsViews, 1220);
+    assert.equal(res.body.websiteClicks, 186);
+    assert.equal(res.body.callClicks, 74);
+    assert.equal(res.body.directionRequests, 132);
+    assert.equal(res.body.conversations, 21);
+    assert.equal(res.body.delta.search, 18);
+    assert.equal(res.body.daily.length, 30);
+    assert.equal(res.body.keywords[0].q, "sunny cafe brooklyn");
+  });
+
+  it("new business gets derived numbers + its own keywords", async () => {
+    const res = await api(`/performance/google${q(qaBiz)}`);
+    assert.notEqual(res.body.searchViews, 1620);
+    assert.equal(res.body.daily.length, 30);
+    assert.equal(res.body.keywords[0].q, "qa bakery");
+  });
+
+  it("404s unknown businesses and 401s without a session", async () => {
+    assert.equal((await api(`/performance/competitors?businessId=biz_nope`)).status, 404);
+    assert.equal((await api(`/performance/competitors${q(DEMO)}`, { auth: false })).status, 401);
+  });
+});
+
+/* ============================================ validation & error paths */
+
+describe("validation & error paths", () => {
+  it("auth: magic-link validation", async () => {
+    const badEmail = await api("/auth/magic-link", { method: "POST", body: { email: "nope" }, auth: false });
+    assert.equal(badEmail.status, 400);
+    const badToken = await api("/auth/verify", { method: "POST", body: { email: "x@y.co", token: "bogus" }, auth: false });
+    assert.equal(badToken.status, 401);
+  });
+
+  it("businesses: create requires a name", async () => {
+    const res = await api("/businesses", { method: "POST", body: { name: "   " } });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /name/i);
+  });
+
+  it("reviews: reply validation + unknown ids", async () => {
+    assert.equal((await api("/reviews/r_nope", { method: "PUT", body: { reply: "x" } })).status, 404);
+    const list = await api(`/reviews${q(DEMO)}`);
+    assert.equal((await api(`/reviews/${list.body[0].id}`, { method: "PUT", body: { reply: "  " } })).status, 400);
+    assert.equal((await api("/reviews/r_nope/reply", { method: "DELETE" })).status, 404);
+    assert.equal((await api("/reviews/r_nope/toggle-visibility", { method: "POST" })).status, 404);
+    assert.equal((await api("/reviews/r_nope/ai-reply", { method: "POST" })).status, 404);
+  });
+
+  it("contacts: id/business validation + empty CSV", async () => {
+    assert.equal((await api("/contacts", { method: "POST", body: { businessId: DEMO, contact: { firstName: "x" } } })).status, 400);
+    assert.equal((await api(`/contacts/c_nope${q(DEMO)}`, { method: "DELETE" })).status, 404);
+    assert.equal((await api("/contacts/import", { method: "POST", body: { businessId: DEMO, csv: "nothing here" } })).status, 400);
+    assert.equal((await api("/contacts/import", { method: "POST", body: { businessId: "biz_nope", csv: "a,b\n1,2\n" } })).status, 404);
+    assert.equal((await api("/contacts", { method: "POST", body: { businessId: "biz_nope", contact: { id: "c_x" } } })).status, 404);
+  });
+
+  it("templates, campaigns, quick requests: id/business validation", async () => {
+    assert.equal((await api("/templates", { method: "POST", body: { businessId: DEMO, template: { name: "x" } } })).status, 400);
+    assert.equal((await api(`/templates/tpl_nope${q(DEMO)}`, { method: "DELETE" })).status, 404);
+    assert.equal((await api("/campaigns", { method: "POST", body: { businessId: DEMO, campaign: { name: "x" } } })).status, 400);
+    assert.equal((await api(`/campaigns/cmp_nope${q(DEMO)}`, { method: "DELETE" })).status, 404);
+    assert.equal((await api("/quick-requests", { method: "POST", body: { businessId: DEMO, request: { recipientNames: [] } } })).status, 400);
+    assert.equal((await api("/quick-requests", { method: "POST", body: { businessId: "biz_nope", request: { id: "qr_x" } } })).status, 404);
+  });
+
+  it("review link, widget, opt-in: settings validation", async () => {
+    assert.equal((await api("/review-link", { method: "PUT", body: { businessId: DEMO, settings: {} } })).status, 400);
+    assert.equal((await api("/review-link", { method: "PUT", body: { businessId: "biz_nope", settings: { shortUrl: "x" } } })).status, 404);
+    assert.equal((await api("/widgets", { method: "PUT", body: { businessId: DEMO, settings: {} } })).status, 400);
+    assert.equal((await api("/widgets", { method: "PUT", body: { businessId: "biz_nope", settings: { type: "grid" } } })).status, 404);
+    assert.equal((await api("/optin", { method: "PUT", body: { businessId: DEMO, settings: {} } })).status, 400);
+    assert.equal((await api("/optin", { method: "PUT", body: { businessId: "biz_nope", settings: { shortUrl: "x" } } })).status, 404);
+    assert.equal((await api("/optin/submit", { method: "POST", body: { businessId: "biz_nope", data: {} } })).status, 404);
+  });
+
+  it("employees: id/business validation", async () => {
+    assert.equal((await api("/employees", { method: "POST", body: { businessId: DEMO, employee: { name: "x" } } })).status, 400);
+    assert.equal((await api("/employees", { method: "POST", body: { businessId: "biz_nope", employee: { id: "e_x", name: "x" } } })).status, 404);
+    assert.equal((await api("/employees/e_x", { method: "DELETE" })).status, 404); // missing businessId
+  });
+
+  it("visibility: profile/settings/post validation", async () => {
+    assert.equal((await api("/gbp", { method: "PUT", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api(`/gbp${q("biz_nope")}`)).status, 404);
+    assert.equal((await api("/website", { method: "PUT", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/website", { method: "PUT", body: { businessId: "biz_nope", settings: {} } })).status, 404);
+    assert.equal((await api("/social-posts", { method: "POST", body: { businessId: DEMO, post: { description: "x" } } })).status, 400);
+    assert.equal((await api("/social-posts", { method: "POST", body: { businessId: "biz_nope", post: { id: "sp_x" } } })).status, 404);
+    assert.equal((await api(`/rank-analysis${q("biz_nope")}&keyword=k&radius=1&month=2026-11`)).status, 404);
+  });
+
+  it("agents: settings/topic/article/photo/conversation validation", async () => {
+    assert.equal((await api("/agent-settings", { method: "PUT", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/agent-settings", { method: "PUT", body: { businessId: "biz_nope", settings: {} } })).status, 404);
+    assert.equal((await api("/topics", { method: "POST", body: { businessId: DEMO, topic: {} } })).status, 400);
+    assert.equal((await api("/articles", { method: "POST", body: { businessId: DEMO, article: {} } })).status, 400);
+    assert.equal((await api("/library", { method: "POST", body: { businessId: DEMO, photo: {} } })).status, 400);
+    assert.equal((await api("/conversations", { method: "POST", body: { businessId: DEMO, conversation: {} } })).status, 400);
+    assert.equal((await api("/chat/plan", { method: "POST", body: { businessId: "biz_nope", text: "hi" } })).status, 404);
+    assert.equal((await api("/bulk-reply/start", { method: "POST", body: { businessId: "biz_nope" } })).status, 404);
+    assert.equal((await api("/bulk-reply/tick", { method: "POST", body: { businessId: "biz_nope" } })).status, 404);
+  });
+
+  it("settings: payload validation + unknown businesses", async () => {
+    assert.equal((await api("/usage", { method: "POST", body: { businessId: DEMO, channel: "carrierPigeon", amount: 1 } })).status, 400);
+    assert.equal((await api("/usage", { method: "POST", body: { businessId: DEMO, channel: "sms", amount: -3 } })).status, 400);
+    assert.equal((await api("/usage", { method: "POST", body: { businessId: "biz_nope", channel: "sms", amount: 1 } })).status, 404);
+    assert.equal((await api("/billing/plan", { method: "POST", body: { businessId: "biz_nope", planId: "gold" } })).status, 404);
+    assert.equal((await api("/billing/funds", { method: "POST", body: { businessId: "biz_nope" } })).status, 404);
+    assert.equal((await api("/account", { method: "PATCH", body: { businessId: "biz_nope", patch: {} } })).status, 404);
+    assert.equal((await api("/account/billing-info", { method: "PUT", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/team", { method: "POST", body: { businessId: DEMO, member: {} } })).status, 400);
+    assert.equal((await api("/notifications", { method: "PUT", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/history/ai", { method: "POST", body: { businessId: DEMO, feature: "x", tokens: -1 } })).status, 400);
+    assert.equal((await api("/history/message", { method: "POST", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/integrations", { method: "PUT", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/locations-ex", { method: "POST", body: { businessId: DEMO } })).status, 400);
+    assert.equal((await api("/locations-ex", { method: "POST", body: { businessId: "biz_nope", name: "x" } })).status, 404);
+    assert.equal((await api(`/locations-ex${q("biz_nope")}`, { method: "DELETE" })).status, 404);
+  });
+});
+
+/* ========================================================= auth — logout */
+
+describe("logout", () => {
+  it("revokes the session token", async () => {
+    const login = await api("/auth/login", { method: "POST", body: { email: "qa@example.com", password: "test1234" }, auth: false });
+    const t = login.body.token as string;
+    const ok = await fetch(`${BASE}/auth/session`, { headers: { authorization: `Bearer ${t}` } });
+    assert.equal(ok.status, 200);
+    await fetch(`${BASE}/auth/logout`, { method: "POST", headers: { authorization: `Bearer ${t}` } });
+    const gone = await fetch(`${BASE}/auth/session`, { headers: { authorization: `Bearer ${t}` } });
+    assert.equal(gone.status, 401);
+    // the main suite token still works
+    assert.equal((await api("/auth/session")).status, 200);
+  });
+});

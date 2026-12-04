@@ -1,0 +1,34 @@
+:root {
+  /* Design tokens (from Megaboa design system) */
+  --brand: #6a9e2e;
+  --brand-dark: #588625;
+  --brand-soft: #a8c77e;
+  --brand-tint: rgba(106, 158, 46, 0.1);
+
+  --ds-main-green: #33b074;
+  --ds-main-green-dark: #27875a;
+
+  --ds-primary: #1d1d1f;
+  --ds-primary-50: rgba(29, 29, 31, 0.5);
+  --ds-primary-20: rgba(29, 29, 31, 0.2);
+  --ds-primary-10: rgba(29, 29, 31, 0.1);
+  --ds-primary-5: rgba(29, 29, 31, 0.05);
+
+  --ds-background: #f8f9fa;
+  --ds-surface: #ffffff;
+  --ds-main-border: rgba(29, 29, 31, 0.1);
+
+  --ds-danger: #d64545;
+  --ds-warning: #e0a800;
+  --ds-info: #2f7cd1;
+
+  --ds-corners: 0.5rem;
+  --ds-radius-lg: 1rem;
+  --ds-h-button: 2.25rem;
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --shadow-sm: 0 1px 2px rgba(29, 29, 31, 0.06);
+  --shadow-md: 0 4px 16px rgba(29, 29, 31, 0.1);
+  --sidebar-w: 248px;
+}

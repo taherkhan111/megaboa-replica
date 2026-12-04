@@ -1,0 +1,114 @@
+import type { Business, Review } from "../types";
+import { apiFetch } from "./http";
+import { activeBusiness } from "./scope";
+import { logAiUsage } from "./settingsApi";
+
+/**
+ * Phase 1 API client.
+ *
+ * auth · businesses · reviews are real HTTP calls against the Express
+ * backend (server/index.ts, proxied under /api). The Google connect
+ * constants stay client-side; every other phase still has its own mock
+ * module and will be migrated the same way.
+ */
+
+/* ---------------- auth ---------------- */
+
+let pendingMagicToken: string | null = null;
+
+export async function apiLogin(email: string, password: string): Promise<{ token: string; email: string }> {
+  return apiFetch("/auth/login", { method: "POST", body: { email, password } });
+}
+
+export async function apiSendMagicLink(email: string): Promise<void> {
+  const { token } = await apiFetch<{ token: string }>("/auth/magic-link", {
+    method: "POST",
+    body: { email },
+  });
+  pendingMagicToken = token;
+}
+
+export async function apiVerifyMagicLink(email: string): Promise<{ token: string; email: string }> {
+  return apiFetch("/auth/verify", { method: "POST", body: { email, token: pendingMagicToken } });
+}
+
+export async function apiValidateSession(): Promise<{ email: string }> {
+  return apiFetch("/auth/session");
+}
+
+export async function apiLogout(): Promise<void> {
+  await apiFetch("/auth/logout", { method: "POST" });
+}
+
+/* ---------------- businesses ---------------- */
+
+export async function apiGetBusinesses(): Promise<Business[]> {
+  return apiFetch("/businesses");
+}
+
+export async function apiCreateBusiness(input: {
+  name: string;
+  category?: string;
+  googleAccount: string;
+  locations: string[];
+}): Promise<Business> {
+  return apiFetch("/businesses", { method: "POST", body: input });
+}
+
+export async function apiPatchBusiness(id: string, patch: Partial<Business>): Promise<Business> {
+  return apiFetch(`/businesses/${id}`, { method: "PATCH", body: patch });
+}
+
+/* ---------------- reviews ---------------- */
+
+const activeBusinessId = (): string => activeBusiness()?.id ?? "";
+
+const byNewest = (a: Review, b: Review) => +new Date(b.date) - +new Date(a.date);
+
+export async function apiGetReviews(): Promise<Review[]> {
+  const businessId = activeBusinessId();
+  if (!businessId) return [];
+  const list = await apiFetch<Review[]>(`/reviews?businessId=${encodeURIComponent(businessId)}`);
+  return [...list].sort(byNewest);
+}
+
+export async function apiReplyToReview(id: string, reply: string): Promise<Review[]> {
+  const list = await apiFetch<Review[]>(`/reviews/${id}`, { method: "PUT", body: { reply } });
+  return [...list].sort(byNewest);
+}
+
+export async function apiDeleteReply(id: string): Promise<Review[]> {
+  const list = await apiFetch<Review[]>(`/reviews/${id}/reply`, { method: "DELETE" });
+  return [...list].sort(byNewest);
+}
+
+export async function apiToggleWidgetVisibility(id: string): Promise<Review[]> {
+  const list = await apiFetch<Review[]>(`/reviews/${id}/toggle-visibility`, { method: "POST" });
+  return [...list].sort(byNewest);
+}
+
+export async function apiGenerateAiReply(review: Review): Promise<string> {
+  const { reply } = await apiFetch<{ reply: string }>(`/reviews/${review.id}/ai-reply`, {
+    method: "POST",
+  });
+  // Consume the monthly AI token quota and log the action in Settings →
+  // History (server-owned since Phase 5).
+  await logAiUsage("review_reply", 400 + (Math.abs(hashCode(review.id)) % 500));
+  return reply;
+}
+
+function hashCode(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h << 5) - h + s.charCodeAt(i);
+  return h;
+}
+
+/* ---------------- google connect (onboarding) ---------------- */
+
+export const mockGoogleAccounts = ["hello@sunnycafe.com", "manager@gmail.com"];
+
+export const mockGoogleLocations = [
+  "Sunny Café — Brooklyn",
+  "Sunny Café — Williamsburg",
+  "Sunny Café — Park Slope",
+];

@@ -1,0 +1,184 @@
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../store/auth";
+import { mockGoogleAccounts, mockGoogleLocations } from "../lib/mockApi";
+
+const STEPS = ["Set your Password", "Add your first business", "Connect Google"] as const;
+
+export default function OnboardingPage() {
+  const navigate = useNavigate();
+  const { session, addBusiness, selectBusiness, logout } = useAuth();
+
+  const [step, setStep] = useState(0);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [googleAccount, setGoogleAccount] = useState<string | null>(null);
+  const [chosenLocations, setChosenLocations] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  function next(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (step === 0) {
+      if (password.length < 6) return setError("Password must be at least 6 characters.");
+      if (password !== confirm) return setError("Passwords do not match.");
+      setStep(1);
+    } else if (step === 1) {
+      if (businessName.trim().length < 2) return setError("Enter your business name.");
+      setStep(2);
+    }
+  }
+
+  function finish() {
+    if (!googleAccount || chosenLocations.length === 0) {
+      setError("Select your Google account and at least one location.");
+      return;
+    }
+    setBusy(true);
+    // simulate Google OAuth + location import, then create the business via the API
+    setTimeout(async () => {
+      try {
+        const id = await addBusiness(businessName.trim() || "My Business", googleAccount, chosenLocations);
+        selectBusiness(id);
+        navigate("/", { replace: true });
+      } catch (err) {
+        setBusy(false);
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+      }
+    }, 800);
+  }
+
+  return (
+    <div className="onb">
+      <div className="onb__panel card">
+        <div className="onb__brand">MEGABOA</div>
+
+        {/* stepper */}
+        <div className="onb__steps">
+          {STEPS.map((label, i) => (
+            <div key={label} className={`onb__step ${i === step ? "is-active" : ""} ${i < step ? "is-done" : ""}`}>
+              <span className="onb__stepNum">{i < step ? "✓" : i + 1}</span>
+              <span className="onb__stepLabel">{label}</span>
+              {i < STEPS.length - 1 && <span className="onb__stepBar" />}
+            </div>
+          ))}
+        </div>
+
+        <p className="muted small" style={{ marginBottom: "1rem" }}>
+          Signed in as <b>{session?.email}</b>
+        </p>
+
+        {step === 0 && (
+          <form onSubmit={next} className="onb__body">
+            <h2>Set your Password</h2>
+            <div className="field">
+              <label>Password</label>
+              <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+            </div>
+            <div className="field">
+              <label>Confirm password</label>
+              <input className="input" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </div>
+            {error && <p className="onb__error">{error}</p>}
+            <button className="btn btn--brand" type="submit">Continue →</button>
+          </form>
+        )}
+
+        {step === 1 && (
+          <form onSubmit={next} className="onb__body">
+            <h2>Add your first business</h2>
+            <div className="field">
+              <label>Business name</label>
+              <input
+                className="input"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="e.g. Sunny Café"
+                autoFocus
+              />
+            </div>
+            {error && <p className="onb__error">{error}</p>}
+            <div className="row">
+              <button className="btn btn--ghost" type="button" onClick={() => setStep(0)}>← Back</button>
+              <button className="btn btn--brand" type="submit">Continue →</button>
+            </div>
+          </form>
+        )}
+
+        {step === 2 && (
+          <div className="onb__body">
+            <h2>Connect Google</h2>
+            <p className="muted small">Sign in with Google to sync your Business Profile, reviews and rankings.</p>
+
+            {!googleAccount ? (
+              <button className="btn btn--ghost" style={{ marginTop: "0.8rem" }} onClick={() => setGoogleAccount(mockGoogleAccounts[0])}>
+                <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.8l7.8 6.1C12.3 13.8 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.4-4.1 7.1-10.2 7.1-17.4z"/><path fill="#FBBC05" d="M10.4 28.1a14.6 14.6 0 0 1 0-8.2l-7.8-6.1a23.5 23.5 0 0 0 0 20.4l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.5-2 15.4-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.8 2.3-6.4 0-11.7-4.3-13.6-10.2l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>
+                Sign in with Google
+              </button>
+            ) : (
+              <>
+                <p className="small" style={{ margin: "0.8rem 0 0.3rem" }}>
+                  <b>Select your account</b> — {googleAccount}
+                </p>
+                <div className="onb__locations">
+                  {mockGoogleLocations.map((loc) => {
+                    const checked = chosenLocations.includes(loc);
+                    return (
+                      <label key={loc} className={`onb__loc ${checked ? "is-checked" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setChosenLocations((prev) =>
+                              checked ? prev.filter((l) => l !== loc) : [...prev, loc],
+                            )
+                          }
+                        />
+                        <span>{loc}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {error && <p className="onb__error">{error}</p>}
+
+            <div className="row" style={{ marginTop: "1rem" }}>
+              <button className="btn btn--ghost" type="button" onClick={() => setStep(1)}>← Back</button>
+              <button className="btn btn--brand" type="button" onClick={finish} disabled={busy || !googleAccount || chosenLocations.length === 0}>
+                {busy ? "Connecting…" : "Finish setup →"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <button className="login__link small" style={{ marginTop: "1.4rem", color: "var(--ds-primary-50)" }} onClick={logout}>
+          Log out
+        </button>
+      </div>
+
+      <style>{`
+        .onb { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--ds-background); padding: 1.5rem; }
+        .onb__panel { width: min(620px, 94vw); padding: 2rem; }
+        .onb__brand { font-size: 11px; font-weight: 800; letter-spacing: 0.22em; color: var(--brand-dark); margin-bottom: 1.4rem; }
+        .onb__steps { display: flex; gap: 0.4rem; margin-bottom: 1.4rem; }
+        .onb__step { display: flex; align-items: center; gap: 0.45rem; flex: 1; font-size: 12px; color: var(--ds-primary-50); }
+        .onb__step.is-active { color: var(--brand-dark); font-weight: 700; }
+        .onb__step.is-done { color: var(--ds-main-green-dark); }
+        .onb__stepNum { width: 22px; height: 22px; border-radius: 50%; background: var(--ds-primary-5); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+        .onb__step.is-active .onb__stepNum { background: var(--brand); color: #fff; }
+        .onb__step.is-done .onb__stepNum { background: rgba(51,176,116,.15); color: var(--ds-main-green-dark); }
+        .onb__stepBar { flex: 1; height: 2px; background: var(--ds-primary-5); border-radius: 2px; }
+        .onb__body { display: flex; flex-direction: column; gap: 0.9rem; }
+        .onb__body h2 { font-size: 22px; }
+        .onb__error { color: var(--ds-danger); font-size: 13.5px; }
+        .onb__locations { display: flex; flex-direction: column; gap: 0.5rem; }
+        .onb__loc { display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--ds-main-border); border-radius: var(--ds-corners); padding: 0.6rem 0.8rem; cursor: pointer; font-size: 14px; }
+        .onb__loc.is-checked { border-color: var(--brand); background: var(--brand-tint); }
+      `}</style>
+    </div>
+  );
+}

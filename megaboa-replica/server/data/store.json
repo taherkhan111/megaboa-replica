@@ -1,0 +1,568 @@
+{
+  "users": [
+    {
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-11-28T21:58:03.427Z"
+    }
+  ],
+  "sessions": [
+    {
+      "token": "6b41d784-e963-466f-9945-42a38b0aee1a",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-11-28T21:58:14.674Z"
+    },
+    {
+      "token": "fadca646-45db-4b10-9252-f1f1e4a0c126",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-11-28T22:06:52.989Z"
+    },
+    {
+      "token": "b155de99-d498-4d4a-a2cf-8a9b56fdaab4",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:26:12.750Z"
+    },
+    {
+      "token": "fc4433ca-7d3b-4184-8c19-02ab179eb294",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:26:40.339Z"
+    },
+    {
+      "token": "92078bc2-44f0-4fec-b7e9-b045521eed7f",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:28:15.343Z"
+    },
+    {
+      "token": "cd0b6ab8-98b9-4b75-9569-811584a1b138",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:34:22.049Z"
+    },
+    {
+      "token": "fef260cf-e026-4b86-ab7f-e6170cdb38e1",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:34:50.183Z"
+    },
+    {
+      "token": "cbd9fd91-4dcc-4644-aa5b-88a8990eaf93",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:40:11.968Z"
+    },
+    {
+      "token": "1cfd58f7-4845-445f-8f2d-5f6aa5a8ebeb",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T05:45:33.616Z"
+    },
+    {
+      "token": "3aeafcda-c2ed-4fca-98cf-b08a8919264c",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T06:59:20.585Z"
+    },
+    {
+      "token": "0d602680-e645-41fe-9c3f-4b0d3494a438",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T06:59:46.535Z"
+    },
+    {
+      "token": "b19f964f-c0d1-46b3-9494-4b91dc0f22d3",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T07:00:29.268Z"
+    },
+    {
+      "token": "90ab7fd0-6a95-41c0-aa7f-aaeeea88ebb4",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T07:38:59.595Z"
+    },
+    {
+      "token": "6ff2d916-0a4b-4188-9cc1-19b713d596f8",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T07:39:55.057Z"
+    },
+    {
+      "token": "fd827a3d-55c9-47bc-8d4c-c501dc3259d1",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T07:44:07.695Z"
+    },
+    {
+      "token": "beb44dce-274f-4472-9f1b-9f40f73d7ebb",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T08:18:05.830Z"
+    },
+    {
+      "token": "c96acd70-b553-4ffe-9751-89f3226f38b1",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T08:19:21.159Z"
+    },
+    {
+      "token": "9d55d5dd-f2f3-48c2-ae02-96be5af8676a",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-02T08:19:58.816Z"
+    },
+    {
+      "token": "4c392f80-f631-49a6-8513-0353a441bd2f",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:06:53.596Z"
+    },
+    {
+      "token": "7daa4b4e-8fe4-4e60-bbf0-1b8fc6a070c8",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:07:48.610Z"
+    },
+    {
+      "token": "88a238f7-baae-4cc4-93b2-89c586918625",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:11:03.626Z"
+    },
+    {
+      "token": "3b89399f-0e4c-444a-8fb8-4901cd9f0def",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:17:22.638Z"
+    },
+    {
+      "token": "ecb29520-89b2-4181-8de6-1a6a978c87e3",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:21:24.484Z"
+    },
+    {
+      "token": "624ca24a-e7fa-4bbb-81bf-843dd22dc88f",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:59:03.324Z"
+    },
+    {
+      "token": "8aac239b-817d-4983-b518-80bd60351f96",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T08:59:30.696Z"
+    },
+    {
+      "token": "709f7162-498b-40f9-8ce9-40558fc8eacc",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T09:00:34.446Z"
+    },
+    {
+      "token": "b85b9470-1b0b-441f-b7dc-e610bedff260",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T09:03:27.055Z"
+    },
+    {
+      "token": "b8b2ad94-cc90-49e6-8de7-4786166c86d5",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T09:08:13.499Z"
+    },
+    {
+      "token": "551b4d4b-7281-44f6-bd1c-0e0444e9cbb5",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T09:09:59.690Z"
+    },
+    {
+      "token": "c7c3db6e-474f-437e-a2e7-d6d0216266bf",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T09:14:10.115Z"
+    },
+    {
+      "token": "eee3b69a-043a-4378-a500-ff6221eb47ec",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-03T09:51:47.420Z"
+    },
+    {
+      "token": "892f8389-f46d-4740-a35a-b980e67a00a2",
+      "email": "demo@megaboa.com",
+      "createdAt": "2026-12-04T05:20:30.921Z"
+    }
+  ],
+  "magicLinks": [],
+  "businesses": [
+    {
+      "id": "biz_1795009498853",
+      "ownerId": "demo@megaboa.com",
+      "name": "Sunny Café",
+      "category": "Local Business",
+      "googleAccount": "hello@sunnycafe.com",
+      "locations": [
+        "Sunny Café — Brooklyn"
+      ]
+    },
+    {
+      "id": "biz_1795072892139",
+      "ownerId": "demo@megaboa.com",
+      "name": "Joe's Pizza",
+      "category": "Restaurant",
+      "googleAccount": "hello@sunnycafe.com",
+      "locations": [
+        "Joe's Pizza — Brooklyn"
+      ]
+    }
+  ],
+  "reviews": {
+    "biz_1795009498853": [
+      {
+        "id": "r1",
+        "reviewerName": "Sofia Martinez",
+        "source": "Google",
+        "rating": 5,
+        "maxRating": 5,
+        "text": "Best brunch in the neighborhood! The avocado toast and cold brew were perfect. Staff was super friendly even during the rush.",
+        "date": "2026-11-14T10:24:00",
+        "replied": true,
+        "reply": "Thank you so much, Sofia! We loved having you — see you next weekend 🥑",
+        "hiddenFromWidgets": false,
+        "employee": "Maya"
+      },
+      {
+        "id": "r2",
+        "reviewerName": "James Parker",
+        "source": "Google",
+        "rating": 4,
+        "maxRating": 5,
+        "text": "Great coffee and cozy atmosphere. Only downside was the wait time for a table on Sunday.",
+        "date": "2026-11-12T15:02:00",
+        "replied": false,
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r3",
+        "reviewerName": "Emily Chen",
+        "source": "Facebook",
+        "rating": 5,
+        "maxRating": 5,
+        "text": "Ordered catering for our office and everything arrived hot and on time. The team loved the mini sandwiches!",
+        "date": "2026-11-10T09:15:00",
+        "replied": false,
+        "hiddenFromWidgets": false,
+        "employee": "Leo"
+      },
+      {
+        "id": "r4",
+        "reviewerName": "Anonymous",
+        "source": "Private Feedback",
+        "rating": 2,
+        "maxRating": 5,
+        "text": "Waited 20 minutes for a coffee that came out cold. The new barista seemed overwhelmed.",
+        "date": "2026-11-09T17:41:00",
+        "replied": false,
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r5",
+        "reviewerName": "Daniel Rivera",
+        "source": "Google",
+        "rating": 5,
+        "maxRating": 5,
+        "text": "The loyalty card finally paid off and the pastries are unreal. Highly recommend the almond croissant.",
+        "date": "2026-11-07T08:30:00",
+        "replied": true,
+        "reply": "Thanks Daniel! The almond croissant is our baker's favorite too.",
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r6",
+        "reviewerName": "Olivia Brown",
+        "source": "Google",
+        "rating": 3,
+        "maxRating": 5,
+        "text": "Nice place, decent coffee, but it was quite noisy and hard to find a seat to work.",
+        "date": "2026-11-05T13:12:00",
+        "replied": false,
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r7",
+        "reviewerName": "Noah Williams",
+        "source": "Facebook",
+        "rating": 5,
+        "maxRating": 5,
+        "text": "Pet friendly patio and the baristas remember your name. This is our weekend ritual now.",
+        "date": "2026-11-03T11:05:00",
+        "replied": false,
+        "hiddenFromWidgets": true
+      },
+      {
+        "id": "r8",
+        "reviewerName": "Ava Thompson",
+        "source": "Google",
+        "rating": 4,
+        "maxRating": 5,
+        "text": "Solid espresso and quick service. Would love more vegan pastry options.",
+        "date": "2026-11-01T16:20:00",
+        "replied": false,
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r9",
+        "reviewerName": "Liam Cooper",
+        "source": "Google",
+        "rating": 5,
+        "maxRating": 10,
+        "text": "9/10 — everything was great, only the music was a bit loud for a morning meeting.",
+        "date": "2026-10-29T12:44:00",
+        "replied": false,
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r10",
+        "reviewerName": "Mia Anderson",
+        "source": "Private Feedback",
+        "rating": 5,
+        "maxRating": 5,
+        "text": "The new fall menu is amazing! Loved the pumpkin spice latte.",
+        "date": "2026-10-27T10:10:00",
+        "replied": true,
+        "reply": "Thank you Mia! More fall surprises are coming next week 🎃",
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r11",
+        "reviewerName": "Ethan Scott",
+        "source": "Google",
+        "rating": 1,
+        "maxRating": 5,
+        "text": "Order was wrong twice and nobody apologized. Very disappointing visit.",
+        "date": "2026-10-25T18:55:00",
+        "replied": false,
+        "hiddenFromWidgets": false
+      },
+      {
+        "id": "r12",
+        "reviewerName": "Isabella Moore",
+        "source": "Facebook",
+        "rating": 5,
+        "maxRating": 5,
+        "text": "Beautiful interior, friendly staff and the flat white was perfection.",
+        "date": "2026-10-22T09:48:00",
+        "replied": true,
+        "reply": "Thanks Isabella! We look forward to serving you again soon.",
+        "hiddenFromWidgets": false
+      }
+    ],
+    "biz_1795072892139": []
+  },
+  "contacts": {
+    "biz_1795009498853": []
+  },
+  "templates": {
+    "biz_1795009498853": [
+      {
+        "id": "t1",
+        "name": "Post-Visit SMS",
+        "channel": "SMS",
+        "status": "Active",
+        "subject": "",
+        "body": "Hi {Name}! Thanks for visiting Sunny Café. We'd love to hear about your experience: {Review Link} — Reply STOP to opt out: {Opt-Out Link}",
+        "date": "2026-11-02"
+      },
+      {
+        "id": "t2",
+        "name": "Review Invitation Email",
+        "channel": "Email",
+        "status": "Active",
+        "subject": "How was your visit at {Location Name}?",
+        "body": "Hi {Name},\n\nThank you for choosing {Location Name}! It would mean the world to us if you could share your experience in a quick review: {Review Link}\n\nThanks again,\nThe Sunny Café team",
+        "date": "2026-10-28"
+      },
+      {
+        "id": "t3",
+        "name": "WhatsApp Follow-up",
+        "channel": "WhatsApp",
+        "status": "Pending",
+        "subject": "",
+        "body": "Hello {Name}! 👋 Thank you for stopping by. Mind leaving us a quick review? It takes 30 seconds: {Review Link}",
+        "date": "2026-11-08"
+      }
+    ],
+    "biz_1795072892139": []
+  },
+  "campaigns": {
+    "biz_1795009498853": []
+  },
+  "quickRequests": {},
+  "reviewLinks": {},
+  "employees": {
+    "biz_1795009498853": [
+      {
+        "id": "e1",
+        "name": "Maya Rivera",
+        "aliases": [
+          "Maya",
+          "Mae"
+        ],
+        "role": "Barista Lead",
+        "active": true,
+        "visits": 142,
+        "attributedReviews": 18,
+        "joinedAt": "2025-03-10"
+      },
+      {
+        "id": "e2",
+        "name": "Leo Nguyen",
+        "aliases": [
+          "Leo"
+        ],
+        "role": "Barista",
+        "active": true,
+        "visits": 121,
+        "attributedReviews": 14,
+        "joinedAt": "2025-06-02"
+      },
+      {
+        "id": "e3",
+        "name": "Jordan Blake",
+        "aliases": [
+          "Jordy"
+        ],
+        "role": "Server",
+        "active": true,
+        "visits": 98,
+        "attributedReviews": 11,
+        "joinedAt": "2025-09-15"
+      },
+      {
+        "id": "e4",
+        "name": "Priya Patel",
+        "aliases": [
+          "Pri"
+        ],
+        "role": "Manager",
+        "active": true,
+        "visits": 110,
+        "attributedReviews": 13,
+        "joinedAt": "2024-11-01"
+      },
+      {
+        "id": "e5",
+        "name": "Chris Morgan",
+        "aliases": [
+          "Chris"
+        ],
+        "role": "Barista",
+        "active": false,
+        "visits": 64,
+        "attributedReviews": 6,
+        "joinedAt": "2025-01-20"
+      }
+    ],
+    "biz_1795072892139": []
+  },
+  "widget": {},
+  "optin": {},
+  "optinSubmissions": {},
+  "gbp": {},
+  "website": {},
+  "socialPosts": {
+    "biz_1795009498853": []
+  },
+  "agentSettings": {},
+  "agentTopics": {
+    "biz_1795009498853": [
+      {
+        "id": "tp1",
+        "title": "Best coffee in Brooklyn",
+        "description": "Why locals keep choosing us for their morning cup — beans, baristas and the neighborhood."
+      },
+      {
+        "id": "tp2",
+        "title": "Meet the team behind the counter",
+        "description": "Short profiles of the baristas and bakers who make the cafe what it is."
+      },
+      {
+        "id": "tp3",
+        "title": "From bean to cup: our sourcing",
+        "description": "Where our coffee comes from, how it's roasted and why it tastes the way it does."
+      },
+      {
+        "id": "tp4",
+        "title": "Hosting events at the cafe",
+        "description": "Workshops, tastings and private bookings — what we offer and how to book."
+      }
+    ]
+  },
+  "agentArticles": {
+    "biz_1795009498853": [
+      {
+        "id": "ar1",
+        "title": "Why the almond croissant sells out before noon",
+        "description": "A look at the pastry that became the cafe's most-requested morning treat.",
+        "status": "Published",
+        "date": "2026-11-12",
+        "sections": [
+          {
+            "title": "A morning ritual",
+            "text": "Every day shortly after opening, the first tray of almond croissants disappears. Regulars know to arrive early — and the team knows to bake extra on weekends."
+          },
+          {
+            "title": "What makes it different",
+            "text": "Frangipane made in-house, almonds toasted the same morning and a slow proof overnight give the croissant its signature crackle."
+          }
+        ]
+      },
+      {
+        "id": "ar2",
+        "title": "How our baristas choose your beans",
+        "description": "The simple questions we ask before recommending a roast.",
+        "status": "Pending",
+        "date": "2026-11-15",
+        "sections": [
+          {
+            "title": "It starts with a question",
+            "text": "Do you drink it black, with milk, or as something sweeter? The answer points us to one of three house roasts."
+          }
+        ]
+      }
+    ]
+  },
+  "agentActivities": {},
+  "agentLibrary": {
+    "biz_1795009498853": [
+      {
+        "id": "lp1",
+        "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f7e3c4%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c98a3d%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23g)%22%2F%3E%3Ctext%20x%3D%22256%22%20y%3D%22300%22%20font-size%3D%22200%22%20text-anchor%3D%22middle%22%3E%F0%9F%A5%90%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "used": true,
+        "addedAt": "2026-11-01"
+      },
+      {
+        "id": "lp2",
+        "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23d9e8cf%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236a9e2e%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23g)%22%2F%3E%3Ctext%20x%3D%22256%22%20y%3D%22300%22%20font-size%3D%22200%22%20text-anchor%3D%22middle%22%3E%E2%98%95%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "used": true,
+        "addedAt": "2026-11-03"
+      },
+      {
+        "id": "lp3",
+        "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8dff5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237b5ea7%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23g)%22%2F%3E%3Ctext%20x%3D%22256%22%20y%3D%22300%22%20font-size%3D%22200%22%20text-anchor%3D%22middle%22%3E%F0%9F%8C%BF%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "used": false,
+        "addedAt": "2026-11-08"
+      }
+    ]
+  },
+  "bulkReply": {},
+  "chatConversations": {},
+  "limits": {},
+  "billing": {},
+  "team": {},
+  "account": {
+    "biz_1795009498853": {
+      "fullName": "Demo",
+      "language": "English",
+      "apiKey": "mb_live_sk_a0c59ce1ce38c2047b654539bbaed29b",
+      "billingInfo": {
+        "email": "hello@sunnycafe.com",
+        "line1": "142 Atlantic Ave",
+        "line2": "",
+        "city": "Brooklyn",
+        "state": "NY",
+        "postalCode": "11201",
+        "country": "United States",
+        "isBusiness": true,
+        "legalName": "Sunny Café LLC",
+        "taxId": ""
+      }
+    }
+  },
+  "notifications": {},
+  "history": {},
+  "integrations": {},
+  "locationsEx": {
+    "biz_1795009498853": {
+      "Sunny Café — Brooklyn": {
+        "id": "loc_3e84lb2",
+        "twoWaySms": true,
+        "twoWayNumber": "+1 718-555-0142"
+      }
+    }
+  }
+}
