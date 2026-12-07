@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: megaboa-replica
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: megaboa-replica/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # tsc --noEmit + vite production build
+      - name: Build (typecheck + bundle)
+        run: npm run build
+
+      # pretest runs scripts/check-i18n.mjs (en/es parity gate),
+      # then the API suite boots its throwaway store on :5199
+      - name: Test (i18n gate + API suite)
+        run: npm test

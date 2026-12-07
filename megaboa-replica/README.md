@@ -9,7 +9,8 @@ npm install     # already done
 npm run dev     # http://localhost:5173
 npm run build   # typecheck + production build
 npm start       # production: one port — Express serves dist/ + API on http://127.0.0.1:5174
-npm test        # API test suite (67 tests) against a throwaway store
+npm test        # i18n gate (en/es parity) + API test suite (67 tests) against a throwaway store
+npm run check:i18n   # just the i18n parity gate
 ```
 
 **Try the flow:** log in with any email + password (min 4 chars) → 3-step onboarding (password → business name → simulated Google connect) → business picker → dashboard → Reviews. Then explore **Link, Send, Contacts, Templates** in the sidebar — and open `http://localhost:5173/preview/review-link` for the public QR funnel.
@@ -116,6 +117,7 @@ server/
   routes/performance.ts  # competitor scatter + Review Score ranking · Google 30-day performance report
 scripts/
   dev.mjs                # runs API (tsx watch) + Vite together with [api]/[web] prefixed output
+  check-i18n.mjs         # i18n parity gate: en/es twins, key paths, {{placeholders}}, t() refs resolve
 src/
   App.tsx                 # router + auth guards (createBrowserRouter), lazy-loaded routes
   main.tsx                # providers: QueryClient, Toast, Router
@@ -129,7 +131,6 @@ src/
   lib/visibilityApi.ts    # Phase 3 API client (rank grid, GBP profile, website, AI ranking, social posts → HTTP)
   lib/rankData.ts        # pure deterministic rank/AI generators shared by the client and the server
   lib/agentApi.ts        # Phase 4 API client (agent settings · topics · articles · feed · library · bulk reply · chat → HTTP)
-  lib/agentApi.ts         # Phase 4 simulated backend (agent settings, topics, articles, activities, library, bulk-reply job, chat + intent router)
   lib/settingsApi.ts      # Phase 5 API client (limits, billing, team, account, notifications, history, integrations, location extras → HTTP)
   lib/plans.ts            # pure plan catalog (Free/Bronze/Silver/Gold) shared by the client and the server
   lib/performanceApi.ts  # Performance dashboard API client (competitor market, Google 30-day performance → HTTP)
@@ -151,11 +152,12 @@ src/
 - **Stack:** React 19 · Vite · TypeScript (strict) · TanStack Query · Zustand · react-router v7 · i18next · qrcode · Express (API)
 - **Design:** Megaboa design tokens (`--ds-*`) + brand olive (`#6a9e2e`), Inter, pill buttons, card layout
 - **Run:** `npm run dev` starts **both** the Express API (`:5174`) and Vite (`:5173`, proxying `/api`); `npm run server` / `npm run dev:client` run them individually. `npm run build && npm start` runs the **production** build on one port — Express serves `dist/` with an SPA fallback (plus JSON 404s for unknown `/api` paths). Data persists in `server/data/store.json` (delete it to reset to the demo seed).
-- **Test:** `npm test` boots the API on `:5199` against a **throwaway store** (`STORE_PATH` in a temp dir) and exercises every endpoint family — auth, businesses, reviews, contacts/templates/campaigns/quick-requests/review-link, employees/widget/opt-in, visibility, agents, settings and performance — happy paths **plus validation/error branches** (67 tests). The canonical `store.json` is never touched; the temp dir is removed on exit.
+- **Test:** `npm test` first runs the **i18n parity gate** (`scripts/check-i18n.mjs`, also standalone as `npm run check:i18n`): every `src/locales/en/<ns>.json` must have an `es` twin with identical key paths and `{{placeholder}}` sets, and every `t("ns.key")` literal in `src/` must resolve — so locale drift or a raw key can never ship. It then boots the API on `:5199` against a **throwaway store** (`STORE_PATH` in a temp dir) and exercises every endpoint family — auth, businesses, reviews, contacts/templates/campaigns/quick-requests/review-link, employees/widget/opt-in, visibility, agents, settings and performance — happy paths **plus validation/error branches** (67 tests). The canonical `store.json` is never touched; the temp dir is removed on exit.
 - **Backend status:** **Every mock family is now real HTTP** — all six phases plus the final Performance dashboard: Phase 1 (auth · businesses · reviews), Phase 2 (contacts · templates · campaigns · quick requests · review link), Phase 2B (employees · widget settings · opt-in settings), Phase 3 (rank analysis · AI ranking · Google Business Profile · website · social posts), Phase 4 (agent settings · GEO topics/articles · activity feed · cover library · bulk reply · chat planner), Phase 5 (limits · billing · account · team · notifications · history · integrations · location extras) and Performance (competitor scatter · Review Score ranking · Google 30-day report · AI sentiment report) — bearer sessions, magic links, server-persisted replies and engagement data, user-scoped business lists, AI reply generation on the server, CSV import parsed server-side, per-business defaults computed on read, opt-in submissions creating the Newsletter contact on the server, deterministic rank grids/AI rankings/chat plans/competitor markets/Google reports/sentiment reports generated on the server, and quick-send / AI actions logging into Settings → History + channel usage **on the server**. No `src/lib/*.ts` mock backends remain; every client goes through `lib/http.ts`.
 - **Code splitting:** `src/App.tsx` wraps every route in `React.lazy` + `Suspense` (spinner fallback); guards and the app shell stay eager.
 - **i18n:** the whole UI translates between **English and Español** (i18next). Every `src/locales/{en,es}/<ns>.json` file is auto-discovered by `import.meta.glob` as a namespace addressed with `t("<file>.<key>")`; missing keys fall back to English, then to the key. **Settings → Account → Language** switches the interface instantly and persists across reloads (`localStorage`, `megaboa.language`), and the label is sent along the next account save. Deliberately left English: API/server error strings, demo seed content (seed reviews, KPI labels), and Team members' per-member notification-language values (data, not UI).
 - **Note:** mutations `cancelQueries` before `setQueryData` to avoid pending-fetch races.
+- **CI:** `.github/workflows/ci.yml` (repo root) runs on every push/PR — `npm ci` → `npm run build` (typecheck + bundle) → `npm test` (i18n gate + API suite) on Node 26.
 
 ## Roadmap
 
