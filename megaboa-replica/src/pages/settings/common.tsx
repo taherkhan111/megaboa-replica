@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useToast } from "../../components/ui";
+import { useTranslation } from "react-i18next";
 
 /* ---------------- shared Settings form primitives ---------------- */
 
@@ -27,14 +28,15 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export function SaveBar({ dirty, saving, disabled, onSave, label = "Save settings" }: {
+export function SaveBar({ dirty, saving, disabled, onSave, label }: {
   dirty: boolean; saving: boolean; disabled?: boolean; onSave: () => void; label?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-      {dirty && <span className="small muted">Unsaved changes</span>}
+      {dirty && <span className="small muted">{t("common.unsavedChanges")}</span>}
       <button className="btn btn--brand" disabled={!dirty || saving || disabled} onClick={onSave}>
-        {saving ? "Saving…" : label}
+        {saving ? t("common.saving") : (label ?? t("common.saveSettings"))}
       </button>
     </div>
   );
@@ -75,18 +77,19 @@ export function Tabs<T extends string>({ tabs, value, onChange }: {
 }
 
 /** Copy-to-clipboard button with a stable label. */
-export function CopyButton({ text, label = "Copy", toastLabel }: { text: string; label?: string; toastLabel?: string }) {
+export function CopyButton({ text, label, toastLabel }: { text: string; label?: string; toastLabel?: string }) {
   const toast = useToast();
+  const { t } = useTranslation();
   return (
     <button
       className="btn btn--ghost btn--sm"
       onClick={() => {
         void navigator.clipboard?.writeText(text);
-        toast(toastLabel ?? "Copied to clipboard");
+        toast(toastLabel ?? t("common.copied"));
       }}
       title={text}
     >
-      {label}
+      {label ?? t("common.copy")}
     </button>
   );
 }

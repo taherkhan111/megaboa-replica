@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface Props {
   title: string;
   phase: string;
@@ -9,6 +11,7 @@ interface Props {
  * Descriptions come from the Megaboa feature analysis.
  */
 export default function SectionPlaceholder({ title, phase, description }: Props) {
+  const { t } = useTranslation();
   return (
     <div>
       <div className="row row--between" style={{ marginBottom: "1rem" }}>
@@ -21,10 +24,9 @@ export default function SectionPlaceholder({ title, phase, description }: Props)
 
       <div className="card" style={{ padding: "3.5rem 1.5rem", textAlign: "center" }}>
         <div style={{ fontSize: 34, marginBottom: "0.5rem" }}>🚧</div>
-        <b>{title} is coming in {phase}</b>
+        <b>{t("section.comingIn", { title, phase })}</b>
         <p className="muted small" style={{ marginTop: "0.4rem", maxWidth: 480, marginInline: "auto" }}>
-          This route already exists in the replica's information architecture (matching Megaboa's
-          navigation), so wiring the screen here later won't require re-architecting the app.
+          {t("section.routeReadyDesc")}
         </p>
       </div>
     </div>

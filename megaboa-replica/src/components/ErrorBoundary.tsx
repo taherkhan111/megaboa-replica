@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import i18n from "../i18n";
 
 interface Props {
   children: ReactNode;
@@ -33,11 +34,10 @@ export class ErrorBoundary extends Component<Props, State> {
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
         <div className="card" role="alert" style={{ maxWidth: 460, width: "100%" }}>
           <h1 className="card__title" style={{ marginTop: 0 }}>
-            Something went wrong
+            {i18n.t("common.errorTitle")}
           </h1>
           <p className="small muted" style={{ marginTop: 0 }}>
-            The page hit an unexpected error. Your data is safe — try again, or reload if it
-            keeps happening.
+            {i18n.t("common.errorBody")}
           </p>
           <p
             className="small"
@@ -49,14 +49,14 @@ export class ErrorBoundary extends Component<Props, State> {
               overflowWrap: "anywhere",
             }}
           >
-            {error.message || "Unknown error"}
+            {error.message || i18n.t("common.unknownError")}
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button className="btn btn--brand" onClick={this.reset}>
-              Try again
+              {i18n.t("common.tryAgain")}
             </button>
             <button className="btn btn--ghost" onClick={() => window.location.reload()}>
-              Reload page
+              {i18n.t("common.reloadPage")}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   apiDeleteContact,
   apiGetContacts,
@@ -23,6 +24,7 @@ const emptyContact = (): Contact => ({
 type Dialog = "none" | "edit" | "import";
 
 export default function ContactsPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data: contacts = [], isLoading } = useQuery({ queryKey: ["contacts"], queryFn: apiGetContacts });
@@ -45,7 +47,7 @@ export default function ContactsPage() {
       setList(list);
       setDialog("none");
       setDraft(null);
-      toast("Contact saved ✓");
+      toast(t("contacts.savedToast"));
     },
   });
 
@@ -54,7 +56,7 @@ export default function ContactsPage() {
     onSuccess: (list) => {
       setList(list);
       setDeleteId(null);
-      toast("Contact deleted");
+      toast(t("contacts.deletedToast"));
     },
   });
 
@@ -64,7 +66,9 @@ export default function ContactsPage() {
       setList(list);
       setDialog("none");
       setCsvText("");
-      toast(`Imported ${imported} contact${imported === 1 ? "" : "s"}${skipped ? ` · ${skipped} skipped` : ""}`);
+      toast(
+        t("contacts.imported", { count: imported }) + (skipped ? t("contacts.skippedSuffix", { count: skipped }) : ""),
+      );
     },
     onError: (e) => toast(e.message),
   });
@@ -84,19 +88,19 @@ export default function ContactsPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Contacts</h1>
-          <p className="muted">Everyone you can send review requests to — imported manually or from CSV.</p>
+          <h1 style={{ fontSize: 26 }}>{t("contacts.title")}</h1>
+          <p className="muted">{t("contacts.desc")}</p>
         </div>
         <div className="row">
-          <button className="btn btn--ghost" onClick={() => setDialog("import")}>⬆ Import CSV</button>
-          <button className="btn btn--brand" onClick={() => { setDraft(emptyContact()); setDialog("edit"); }}>+ Add contact</button>
+          <button className="btn btn--ghost" onClick={() => setDialog("import")}>{t("contacts.importCsv")}</button>
+          <button className="btn btn--brand" onClick={() => { setDraft(emptyContact()); setDialog("edit"); }}>{t("contacts.addContactBtn")}</button>
         </div>
       </div>
 
       {/* tags */}
       <div className="row wrap" style={{ gap: "0.5rem", marginBottom: "0.9rem" }}>
         <button className={`ct__tag ${tagFilter === "all" ? "is-active" : ""}`} onClick={() => setTagFilter("all")}>
-          All ({contacts.length})
+          {t("contacts.allTag", { n: contacts.length })}
         </button>
         {seedTags.map((t) => (
           <button
@@ -111,37 +115,36 @@ export default function ContactsPage() {
         <input
           className="input"
           style={{ width: 230, height: "2rem", marginLeft: "auto" }}
-          placeholder="Search name, email, phone…"
+          placeholder={t("contacts.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
       {isLoading ? (
-        <Spinner label="Loading contacts…" />
+        <Spinner label={t("contacts.loading")} />
       ) : contacts.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: "3rem 1rem" }}>
-          <b>No contacts yet</b>
+          <b>{t("contacts.emptyTitle")}</b>
           <p className="muted small">
-            Your contact book starts empty. Import a CSV (First Name, Last Name, Phone, Email…) or share your
-            Opt-In page to collect contacts, then send review requests from Send.
+            {t("contacts.emptyBody")}
           </p>
           <div className="row" style={{ justifyContent: "center", marginTop: "0.6rem" }}>
-            <button className="btn btn--brand btn--sm" onClick={() => setDialog("import")}>⬆ Import CSV</button>
-            <a className="btn btn--ghost btn--sm" href="/reputation/opt-in">Open Opt-In page</a>
+            <button className="btn btn--brand btn--sm" onClick={() => setDialog("import")}>{t("contacts.importCsv")}</button>
+            <a className="btn btn--ghost btn--sm" href="/reputation/opt-in">{t("contacts.openOptIn")}</a>
           </div>
         </div>
       ) : visible.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: "3rem 1rem" }}>
-          <b>No contacts match</b>
-          <p className="muted small">Try another filter or clear the search.</p>
+          <b>{t("contacts.noMatchTitle")}</b>
+          <p className="muted small">{t("contacts.noMatchBody")}</p>
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           <table className="ct__table">
             <thead>
               <tr>
-                <th>Name</th><th>Email</th><th>Phone</th><th>Tags</th><th>Service date</th><th>Added</th><th></th>
+                <th>{t("common.name")}</th><th>{t("common.email")}</th><th>{t("contacts.colPhone")}</th><th>{t("contacts.colTags")}</th><th>{t("contacts.colServiceDate")}</th><th>{t("contacts.colAdded")}</th><th></th>
               </tr>
             </thead>
             <tbody>
@@ -151,9 +154,9 @@ export default function ContactsPage() {
                     <b>{c.firstName} {c.lastName}</b>
                     {deleteId === c.id && (
                       <div className="row" style={{ marginTop: ".4rem" }}>
-                        <span className="small muted">Delete permanently?</span>
-                        <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(c.id)}>Yes</button>
-                        <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                        <span className="small muted">{t("contacts.deletePermanently")}</span>
+                        <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(c.id)}>{t("common.yes")}</button>
+                        <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                       </div>
                     )}
                   </td>
@@ -169,9 +172,9 @@ export default function ContactsPage() {
                   <td className="muted small">{c.addedAt}</td>
                   <td>
                     <div className="row" style={{ justifyContent: "flex-end", gap: ".35rem" }}>
-                      <button className="btn btn--soft btn--sm" onClick={() => toast("Quick request — use the Send page")}>✉ Send</button>
-                      <button className="btn btn--ghost btn--sm" onClick={() => { setDraft({ ...c }); setDialog("edit"); }}>Edit</button>
-                      <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(c.id)}>Delete</button>
+                      <button className="btn btn--soft btn--sm" onClick={() => toast(t("contacts.sendHintToast"))}>{t("contacts.sendBtn")}</button>
+                      <button className="btn btn--ghost btn--sm" onClick={() => { setDraft({ ...c }); setDialog("edit"); }}>{t("common.edit")}</button>
+                      <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(c.id)}>{t("common.delete")}</button>
                     </div>
                   </td>
                 </tr>
@@ -184,21 +187,21 @@ export default function ContactsPage() {
       {/* edit dialog */}
       {dialog === "edit" && draft && (
         <Overlay onClose={() => { setDialog("none"); setDraft(null); }}>
-          <h2 style={{ fontSize: 19 }}>{contacts.some((c) => c.id === draft.id) ? "Edit contact" : "Add contact"}</h2>
+          <h2 style={{ fontSize: 19 }}>{contacts.some((c) => c.id === draft.id) ? t("contacts.editContact") : t("contacts.addContact")}</h2>
           <div className="ct__form">
             <div className="row">
-              <div className="field" style={{ flex: 1 }}><label>First name</label>
+              <div className="field" style={{ flex: 1 }}><label>{t("contacts.firstName")}</label>
                 <input className="input" value={draft.firstName} onChange={(e) => setDraft({ ...draft, firstName: e.target.value })} /></div>
-              <div className="field" style={{ flex: 1 }}><label>Last name</label>
+              <div className="field" style={{ flex: 1 }}><label>{t("contacts.lastName")}</label>
                 <input className="input" value={draft.lastName} onChange={(e) => setDraft({ ...draft, lastName: e.target.value })} /></div>
             </div>
-            <div className="field"><label>Email</label>
+            <div className="field"><label>{t("common.email")}</label>
               <input className="input" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} /></div>
-            <div className="field"><label>Phone (with country prefix)</label>
+            <div className="field"><label>{t("contacts.phone")}</label>
               <input className="input" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} placeholder="+1 917 555 0100" /></div>
-            <div className="field"><label>Service date — a review request is scheduled after this date</label>
+            <div className="field"><label>{t("contacts.serviceDate")}</label>
               <input className="input" type="date" value={draft.serviceDate ?? ""} onChange={(e) => setDraft({ ...draft, serviceDate: e.target.value || undefined })} /></div>
-            <div className="field"><label>Tags</label>
+            <div className="field"><label>{t("contacts.tags")}</label>
               <div className="row wrap" style={{ gap: ".4rem" }}>
                 {seedTags.map((t) => {
                   const on = draft.tags.includes(t.name);
@@ -218,13 +221,13 @@ export default function ContactsPage() {
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => { setDialog("none"); setDraft(null); }}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => { setDialog("none"); setDraft(null); }}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={draft.firstName.trim().length === 0 || saveMutation.isPending}
               onClick={() => saveMutation.mutate(draft)}
             >
-              {saveMutation.isPending ? "Saving…" : "Save contact"}
+              {saveMutation.isPending ? t("common.saving") : t("contacts.saveContact")}
             </button>
           </div>
         </Overlay>
@@ -233,9 +236,9 @@ export default function ContactsPage() {
       {/* import dialog */}
       {dialog === "import" && (
         <Overlay onClose={() => setDialog("none")}>
-          <h2 style={{ fontSize: 19 }}>Import contacts from CSV</h2>
+          <h2 style={{ fontSize: 19 }}>{t("contacts.importTitle")}</h2>
           <p className="muted small">
-            Columns: <b>First Name, Last Name, Phone, Email, Service Date, Service Time, Tag</b> — paste your CSV below (only the header is required to start).
+            {t("contacts.columnsLabel")} <b>First Name, Last Name, Phone, Email, Service Date, Service Time, Tag</b> {t("contacts.columnsHint")}
           </p>
           <textarea
             className="textarea"
@@ -246,15 +249,15 @@ export default function ContactsPage() {
             style={{ fontFamily: "monospace", fontSize: 12.5 }}
           />
           <div className="row row--between" style={{ marginTop: "0.9rem" }}>
-            <button className="btn btn--ghost btn--sm" onClick={() => setCsvText(SAMPLE_CSV)}>Insert header row</button>
+            <button className="btn btn--ghost btn--sm" onClick={() => setCsvText(SAMPLE_CSV)}>{t("contacts.insertHeader")}</button>
             <div className="row">
-              <button className="btn btn--ghost" onClick={() => setDialog("none")}>Cancel</button>
+              <button className="btn btn--ghost" onClick={() => setDialog("none")}>{t("common.cancel")}</button>
               <button
                 className="btn btn--brand"
                 disabled={csvText.trim().length === 0 || importMutation.isPending}
                 onClick={() => importMutation.mutate(csvText)}
               >
-                {importMutation.isPending ? "Importing…" : "Import"}
+                {importMutation.isPending ? t("contacts.importing") : t("common.import")}
               </button>
             </div>
           </div>

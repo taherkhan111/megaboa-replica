@@ -1,0 +1,14 @@
+{
+  "title": "Settings",
+  "limits": "Limits",
+  "locations": "Locations",
+  "billing": "Billing",
+  "account": "Account",
+  "qrCode": "QR Code",
+  "integrations": "Integrations",
+  "notifications": "Notifications",
+  "history": "History",
+  "automate": "Automate",
+  "team": "Team",
+  "loggedOut": "Logged out"
+}

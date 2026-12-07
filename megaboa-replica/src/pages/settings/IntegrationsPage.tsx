@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetIntegrations, apiSaveIntegrations } from "../../lib/settingsApi";
 import type { IntegrationState, SmtpConfig, TwilioConfig } from "../../types";
 import { Overlay } from "../ContactsPage";
@@ -10,6 +11,7 @@ import { PageHead, Tabs } from "./common";
  * Settings → Integrations: Review Sites / Social Media / Text Channels
  * tabs. WhatsApp, SMTP and Twilio use the real connect/disconnect dialog
  * copy; review-site and social cards connect/disconnect inline.
+ * Strings live in locales/{en,es}/setIntegrations.json.
  */
 
 type TabId = "reviewSites" | "socialMedia" | "textChannels";
@@ -34,6 +36,7 @@ const EMPTY_SMTP: SmtpConfig = { host: "", port: "587", username: "", fromAddres
 const EMPTY_TWILIO: TwilioConfig = { accountSid: "", phoneNumber: "", messagingServiceSid: "" };
 
 export default function IntegrationsPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
 
@@ -74,7 +77,7 @@ export default function IntegrationsPage() {
     onSuccess: (next) => queryClient.setQueryData(["settings", "integrations"], next),
   });
 
-  if (isLoading || !data) return <Spinner label="Loading integrations…" />;
+  if (isLoading || !data) return <Spinner label={t("setIntegrations.loading")} />;
 
   function patchState(updater: (s: IntegrationState) => IntegrationState) {
     save.mutate(updater(data!));
@@ -107,7 +110,7 @@ export default function IntegrationsPage() {
               setDisconnectChecked(false);
             }}
           >
-            Disconnect
+            {t("setIntegrations.disconnect")}
           </button>
         ) : (
           <button
@@ -117,7 +120,7 @@ export default function IntegrationsPage() {
               setConnectUrl("");
             }}
           >
-            Connect
+            {t("setIntegrations.connect")}
           </button>
         )}
       </div>
@@ -126,13 +129,13 @@ export default function IntegrationsPage() {
 
   return (
     <div>
-      <PageHead title="Integrations" description="Connect the review sites, social channels and text channels your business uses." />
+      <PageHead title={t("setIntegrations.title")} description={t("setIntegrations.desc")} />
 
       <Tabs<TabId>
         tabs={[
-          { id: "reviewSites", label: "Review Sites" },
-          { id: "socialMedia", label: "Social Media" },
-          { id: "textChannels", label: "Text Channels" },
+          { id: "reviewSites", label: t("setIntegrations.tabReviewSites") },
+          { id: "socialMedia", label: t("setIntegrations.tabSocialMedia") },
+          { id: "textChannels", label: t("setIntegrations.tabTextChannels") },
         ]}
         value={tab}
         onChange={setTab}
@@ -140,22 +143,20 @@ export default function IntegrationsPage() {
 
       {tab === "reviewSites" && (
         <div className="card">
-          <div className="card__title">Review Sites</div>
+          <div className="card__title">{t("setIntegrations.cardReviewSites")}</div>
           {REVIEW_SITES.map((site) => renderCard("reviewSites", site))}
           <p className="small muted" style={{ marginTop: ".7rem" }}>
-            Once an integration URL has been entered and saved, the most recent 10 reviews will be imported, and
-            all future reviews will be captured automatically. It may take between 10 minutes and up to 1 hour for
-            reviews to appear on the platform.
+            {t("setIntegrations.reviewSitesHelp")}
           </p>
         </div>
       )}
 
       {tab === "socialMedia" && (
         <div className="card">
-          <div className="card__title">Social Media</div>
+          <div className="card__title">{t("setIntegrations.cardSocialMedia")}</div>
           {SOCIAL_SITES.map((site) => renderCard("social", site))}
           <p className="small muted" style={{ marginTop: ".7rem" }}>
-            Connected social channels let the Social Agent share your best reviews automatically.
+            {t("setIntegrations.socialMediaHelp")}
           </p>
         </div>
       )}
@@ -169,8 +170,8 @@ export default function IntegrationsPage() {
                 <div className="card__title" style={{ margin: 0 }}>WhatsApp</div>
                 <p className="small muted" style={{ marginTop: ".3rem" }}>
                   {data.whatsapp?.connected
-                    ? `Connected · ${data.whatsapp.account ?? ""}`
-                    : "Send review requests over WhatsApp by connecting your WhatsApp Business number."}
+                    ? t("setIntegrations.connectedStatus", { info: data.whatsapp.account ?? "" })
+                    : t("setIntegrations.whatsappCardDesc")}
                 </p>
               </div>
               {data.whatsapp?.connected ? (
@@ -182,11 +183,11 @@ export default function IntegrationsPage() {
                     setWhatsAppChecked(false);
                   }}
                 >
-                  Disconnect
+                  {t("setIntegrations.disconnect")}
                 </button>
               ) : (
                 <button className="btn btn--brand" onClick={() => setWhatsAppOpen(true)}>
-                  Connect WhatsApp
+                  {t("setIntegrations.connectWhatsApp")}
                 </button>
               )}
             </div>
@@ -199,13 +200,13 @@ export default function IntegrationsPage() {
                 <div className="card__title" style={{ margin: 0 }}>SMTP</div>
                 <p className="small muted" style={{ marginTop: ".3rem" }}>
                   {data.smtp
-                    ? `Connected · ${data.smtp.host}:${data.smtp.port}`
-                    : "Review request emails (quick requests and campaigns) will be sent from your own email address instead of the default one."}
+                    ? t("setIntegrations.connectedStatus", { info: `${data.smtp.host}:${data.smtp.port}` })
+                    : t("setIntegrations.smtpHelp")}
                 </p>
               </div>
               <div className="row" style={{ gap: ".5rem" }}>
                 <button className="btn btn--ghost" onClick={() => setSmtpOpen(true)}>
-                  {data.smtp ? "Your SMTP" : "Connect SMTP"}
+                  {data.smtp ? t("setIntegrations.yourSmtp") : t("setIntegrations.connectSmtp")}
                 </button>
                 {data.smtp && (
                   <button
@@ -216,7 +217,7 @@ export default function IntegrationsPage() {
                       setSmtpChecked(false);
                     }}
                   >
-                    Disconnect
+                    {t("setIntegrations.disconnect")}
                   </button>
                 )}
               </div>
@@ -230,13 +231,13 @@ export default function IntegrationsPage() {
                 <div className="card__title" style={{ margin: 0 }}>Twilio</div>
                 <p className="small muted" style={{ marginTop: ".3rem" }}>
                   {data.twilio
-                    ? `Connected · ${data.twilio.phoneNumber}`
-                    : "Review request SMS (quick requests and campaigns) will be sent from your Twilio number. Twilio bills these SMS directly, so they don't use your SMS credits."}
+                    ? t("setIntegrations.connectedStatus", { info: data.twilio.phoneNumber })
+                    : t("setIntegrations.twilioHelp")}
                 </p>
               </div>
               <div className="row" style={{ gap: ".5rem" }}>
                 <button className="btn btn--ghost" onClick={() => setTwilioOpen(true)}>
-                  {data.twilio ? "Your Twilio" : "Connect Twilio"}
+                  {data.twilio ? t("setIntegrations.yourTwilio") : t("setIntegrations.connectTwilio")}
                 </button>
                 {data.twilio && (
                   <button
@@ -247,7 +248,7 @@ export default function IntegrationsPage() {
                       setTwilioChecked(false);
                     }}
                   >
-                    Disconnect
+                    {t("setIntegrations.disconnect")}
                   </button>
                 )}
               </div>
@@ -259,23 +260,24 @@ export default function IntegrationsPage() {
       {/* Connect URL dialog (review site / social) */}
       {connectTarget && (
         <Overlay onClose={() => setConnectTarget(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Integrate {connectTarget.name}</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>
+            {t("setIntegrations.integrateTitle", { name: connectTarget.name })}
+          </h2>
           <p className="small muted">
-            To integrate your {connectTarget.name} business page, please provide the direct URL to your official{" "}
-            {connectTarget.name} listing (e.g., https://www.{connectTarget.key}.com/your-business-name).
+            {t("setIntegrations.integrateDesc", { name: connectTarget.name, key: connectTarget.key })}
           </p>
           <div className="field" style={{ marginTop: ".8rem" }}>
-            <label>URL</label>
+            <label>{t("setIntegrations.urlLabel")}</label>
             <input
               className="input"
-              placeholder={`${connectTarget.name} business URL`}
+              placeholder={t("setIntegrations.urlPlaceholder", { name: connectTarget.name })}
               value={connectUrl}
               onChange={(e) => setConnectUrl(e.target.value)}
               autoFocus
             />
           </div>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setConnectTarget(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setConnectTarget(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={!connectUrl.trim() || save.isPending}
@@ -286,10 +288,10 @@ export default function IntegrationsPage() {
                   [bucket]: { ...s[bucket], [key]: { connected: true, account: connectUrl.trim() } },
                 }));
                 setConnectTarget(null);
-                toast(`${name} connected successfully. Reviews will appear in about 10 minutes`);
+                toast(t("setIntegrations.connectedToast", { name }));
               }}
             >
-              Connect
+              {t("setIntegrations.connect")}
             </button>
           </div>
         </Overlay>
@@ -298,12 +300,13 @@ export default function IntegrationsPage() {
       {/* Disconnect dialog (review site / social) */}
       {disconnectTarget && (
         <Overlay onClose={() => setDisconnectTarget(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Disconnect {disconnectTarget.name}</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>
+            {t("setIntegrations.disconnectTitle", { name: disconnectTarget.name })}
+          </h2>
           <p className="small muted">
-            By proceeding with this action, you will disconnect your {disconnectTarget.name} integration and the
-            associated account <strong>{data[disconnectTarget.bucket][disconnectTarget.key]?.account ?? ""}</strong>.
-            After disconnection, you will need to repeat the {disconnectTarget.name} integration process to
-            restore functionality.
+            {t("setIntegrations.disconnectDescBefore", { name: disconnectTarget.name })}{" "}
+            <strong>{data[disconnectTarget.bucket][disconnectTarget.key]?.account ?? ""}</strong>
+            {t("setIntegrations.disconnectDescAfter", { name: disconnectTarget.name })}
           </p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "center" }}>
             <input
@@ -311,10 +314,10 @@ export default function IntegrationsPage() {
               checked={disconnectChecked}
               onChange={(e) => setDisconnectChecked(e.target.checked)}
             />
-            I confirm that I want to disconnect this integration.
+            {t("setIntegrations.confirmDisconnect")}
           </label>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setDisconnectTarget(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setDisconnectTarget(null)}>{t("common.cancel")}</button>
             <button
               className="btn"
               style={{ background: "var(--ds-danger)", color: "#fff" }}
@@ -327,10 +330,10 @@ export default function IntegrationsPage() {
                   return { ...s, [bucket]: bucketCopy };
                 });
                 setDisconnectTarget(null);
-                toast(`${name} disconnected successfully`);
+                toast(t("setIntegrations.disconnectedToast", { name }));
               }}
             >
-              Disconnect
+              {t("setIntegrations.disconnect")}
             </button>
           </div>
         </Overlay>
@@ -339,23 +342,21 @@ export default function IntegrationsPage() {
       {/* WhatsApp connect dialog */}
       {whatsAppOpen && (
         <Overlay onClose={() => setWhatsAppOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Connect WhatsApp</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setIntegrations.whatsappConnectTitle")}</h2>
           <p className="small muted" style={{ whiteSpace: "pre-line" }}>
-            To connect WhatsApp, please log in via Facebook.{"\n"}Click the button below to open a pop-up window
-            where you can sign in with your Facebook account.{"\n"}Once logged in, a guided onboarding process
-            will help you link your WhatsApp Business number.
+            {t("setIntegrations.whatsappConnectHelp")}
           </p>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setWhatsAppOpen(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setWhatsAppOpen(false)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               onClick={() => {
                 patchState((s) => ({ ...s, whatsapp: { connected: true, account: "+1 718-555-0142" } }));
                 setWhatsAppOpen(false);
-                toast("WhatsApp connected successfully");
+                toast(t("setIntegrations.whatsappConnectedToast"));
               }}
             >
-              Connect WhatsApp
+              {t("setIntegrations.connectWhatsApp")}
             </button>
           </div>
         </Overlay>
@@ -364,18 +365,18 @@ export default function IntegrationsPage() {
       {/* WhatsApp disconnect dialog */}
       {whatsAppDisconnect && (
         <Overlay onClose={() => setWhatsAppDisconnect(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Disconnect WhatsApp</h2>
-          <p className="small muted">Are you sure you want to disconnect WhatsApp? This action cannot be undone.</p>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setIntegrations.whatsappDisconnectTitle")}</h2>
+          <p className="small muted">{t("setIntegrations.whatsappDisconnectDesc")}</p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "center" }}>
             <input
               type="checkbox"
               checked={whatsAppChecked}
               onChange={(e) => setWhatsAppChecked(e.target.checked)}
             />
-            I confirm that I want to disconnect WhatsApp
+            {t("setIntegrations.whatsappConfirm")}
           </label>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setWhatsAppDisconnect(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setWhatsAppDisconnect(false)}>{t("common.cancel")}</button>
             <button
               className="btn"
               style={{ background: "var(--ds-danger)", color: "#fff" }}
@@ -383,10 +384,10 @@ export default function IntegrationsPage() {
               onClick={() => {
                 patchState((s) => ({ ...s, whatsapp: null }));
                 setWhatsAppDisconnect(false);
-                toast("WhatsApp disconnected successfully");
+                toast(t("setIntegrations.whatsappDisconnectedToast"));
               }}
             >
-              Disconnect
+              {t("setIntegrations.disconnect")}
             </button>
           </div>
         </Overlay>
@@ -395,17 +396,18 @@ export default function IntegrationsPage() {
       {/* SMTP dialog */}
       {smtpOpen && (
         <Overlay onClose={() => setSmtpOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>{data.smtp ? "Your SMTP" : "Connect your SMTP"}</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>
+            {data.smtp ? t("setIntegrations.yourSmtp") : t("setIntegrations.connectYourSmtp")}
+          </h2>
           <p className="small muted">
-            Review request emails (quick requests and campaigns) will be sent from your own email address instead
-            of the default one.
+            {t("setIntegrations.smtpHelp")}
           </p>
 
           <div className="card" style={{ marginTop: ".8rem", padding: ".8rem" }}>
-            <b className="small">Server</b>
+            <b className="small">{t("setIntegrations.serverSection")}</b>
             <div className="grid" style={{ gridTemplateColumns: "1fr 100px" }}>
               <div className="field">
-                <label>SMTP Host</label>
+                <label>{t("setIntegrations.smtpHost")}</label>
                 <input
                   className="input"
                   placeholder="smtp.yourdomain.com"
@@ -414,7 +416,7 @@ export default function IntegrationsPage() {
                 />
               </div>
               <div className="field">
-                <label>TLS Port</label>
+                <label>{t("setIntegrations.tlsPort")}</label>
                 <input
                   className="input"
                   value={smtpForm.port}
@@ -423,9 +425,9 @@ export default function IntegrationsPage() {
               </div>
             </div>
 
-            <b className="small">Auth</b>
+            <b className="small">{t("setIntegrations.authSection")}</b>
             <div className="field">
-              <label>Username</label>
+              <label>{t("setIntegrations.username")}</label>
               <input
                 className="input"
                 placeholder="noreply@yourdomain.com"
@@ -434,17 +436,17 @@ export default function IntegrationsPage() {
               />
             </div>
             <div className="field">
-              <label>Password</label>
+              <label>{t("setIntegrations.password")}</label>
               <input
                 className="input"
                 type="password"
-                placeholder={data.smtp ? "Re-enter the password to save" : "Password"}
+                placeholder={data.smtp ? t("setIntegrations.reenterPassword") : t("setIntegrations.password")}
               />
             </div>
 
-            <b className="small">Sender</b>
+            <b className="small">{t("setIntegrations.senderSection")}</b>
             <div className="field">
-              <label>From Address</label>
+              <label>{t("setIntegrations.fromAddress")}</label>
               <input
                 className="input"
                 placeholder="noreply@yourdomain.com"
@@ -455,17 +457,17 @@ export default function IntegrationsPage() {
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setSmtpOpen(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setSmtpOpen(false)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={!smtpForm.host || !smtpForm.username}
               onClick={() => {
                 patchState((s) => ({ ...s, smtp: smtpForm }));
                 setSmtpOpen(false);
-                toast(data.smtp ? "SMTP settings updated successfully" : "SMTP connected successfully");
+                toast(data.smtp ? t("setIntegrations.smtpSavedToast") : t("setIntegrations.smtpConnectedToast"));
               }}
             >
-              {data.smtp ? "Save" : "Connect SMTP"}
+              {data.smtp ? t("common.save") : t("setIntegrations.connectSmtp")}
             </button>
           </div>
         </Overlay>
@@ -474,14 +476,14 @@ export default function IntegrationsPage() {
       {/* SMTP disconnect dialog */}
       {smtpDisconnect && (
         <Overlay onClose={() => setSmtpDisconnect(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Disconnect SMTP</h2>
-          <p className="small muted">Review request emails will be sent again with your agency’s email settings.</p>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setIntegrations.smtpDisconnectTitle")}</h2>
+          <p className="small muted">{t("setIntegrations.smtpDisconnectDesc")}</p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "center" }}>
             <input type="checkbox" checked={smtpChecked} onChange={(e) => setSmtpChecked(e.target.checked)} />
-            I confirm that I want to disconnect my SMTP
+            {t("setIntegrations.smtpConfirm")}
           </label>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setSmtpDisconnect(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setSmtpDisconnect(false)}>{t("common.cancel")}</button>
             <button
               className="btn"
               style={{ background: "var(--ds-danger)", color: "#fff" }}
@@ -489,10 +491,10 @@ export default function IntegrationsPage() {
               onClick={() => {
                 patchState((s) => ({ ...s, smtp: null }));
                 setSmtpDisconnect(false);
-                toast("SMTP disconnected successfully");
+                toast(t("setIntegrations.smtpDisconnectedToast"));
               }}
             >
-              Disconnect
+              {t("setIntegrations.disconnect")}
             </button>
           </div>
         </Overlay>
@@ -501,16 +503,17 @@ export default function IntegrationsPage() {
       {/* Twilio dialog */}
       {twilioOpen && (
         <Overlay onClose={() => setTwilioOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>{data.twilio ? "Your Twilio" : "Connect Twilio"}</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>
+            {data.twilio ? t("setIntegrations.yourTwilio") : t("setIntegrations.connectTwilio")}
+          </h2>
           <p className="small muted">
-            Review request SMS (quick requests and campaigns) will be sent from your Twilio number. Twilio bills
-            these SMS directly, so they don't use your SMS credits.
+            {t("setIntegrations.twilioHelp")}
           </p>
 
           <div className="card" style={{ marginTop: ".8rem", padding: ".8rem" }}>
-            <b className="small">Account</b>
+            <b className="small">{t("setIntegrations.accountSection")}</b>
             <div className="field">
-              <label>Account SID</label>
+              <label>{t("setIntegrations.accountSid")}</label>
               <input
                 className="input"
                 placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
@@ -519,17 +522,17 @@ export default function IntegrationsPage() {
               />
             </div>
             <div className="field">
-              <label>Auth Token</label>
+              <label>{t("setIntegrations.authToken")}</label>
               <input
                 className="input"
                 type="password"
-                placeholder={data.twilio ? "Leave empty to keep the current token" : "Auth Token"}
+                placeholder={data.twilio ? t("setIntegrations.keepToken") : t("setIntegrations.authToken")}
               />
             </div>
 
-            <b className="small">Sender</b>
+            <b className="small">{t("setIntegrations.senderSection")}</b>
             <div className="field">
-              <label>Phone number</label>
+              <label>{t("setIntegrations.phoneNumber")}</label>
               <input
                 className="input"
                 placeholder="+14155550123"
@@ -538,7 +541,7 @@ export default function IntegrationsPage() {
               />
             </div>
             <div className="field">
-              <label>Messaging Service SID</label>
+              <label>{t("setIntegrations.messagingServiceSid")}</label>
               <input
                 className="input"
                 placeholder="MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
@@ -549,25 +552,24 @@ export default function IntegrationsPage() {
           </div>
 
           <div className="card" style={{ marginTop: ".7rem", padding: ".7rem", background: "var(--ds-primary-5)" }}>
-            <b className="small">Opt-out</b>
+            <b className="small">{t("setIntegrations.optOutSection")}</b>
             <p className="small muted" style={{ marginTop: ".25rem" }}>
-              Twilio does not add an opt-out link. Write it yourself at the end of your SMS templates, for example
-              "Reply STOP to unsubscribe". The word STOP must be there: Twilio uses it to unsubscribe the recipient.
+              {t("setIntegrations.optOutHelp")}
             </p>
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setTwilioOpen(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setTwilioOpen(false)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={!twilioForm.accountSid || !twilioForm.phoneNumber}
               onClick={() => {
                 patchState((s) => ({ ...s, twilio: twilioForm }));
                 setTwilioOpen(false);
-                toast(data.twilio ? "Twilio settings updated successfully" : "Twilio connected successfully");
+                toast(data.twilio ? t("setIntegrations.twilioSavedToast") : t("setIntegrations.twilioConnectedToast"));
               }}
             >
-              {data.twilio ? "Save" : "Connect Twilio"}
+              {data.twilio ? t("common.save") : t("setIntegrations.connectTwilio")}
             </button>
           </div>
         </Overlay>
@@ -576,16 +578,16 @@ export default function IntegrationsPage() {
       {/* Twilio disconnect dialog */}
       {twilioDisconnect && (
         <Overlay onClose={() => setTwilioDisconnect(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Disconnect Twilio</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setIntegrations.twilioDisconnectTitle")}</h2>
           <p className="small muted">
-            Review request SMS will be sent again with the default SMS channel and will use your SMS credits.
+            {t("setIntegrations.twilioDisconnectDesc")}
           </p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "center" }}>
             <input type="checkbox" checked={twilioChecked} onChange={(e) => setTwilioChecked(e.target.checked)} />
-            I confirm that I want to disconnect Twilio
+            {t("setIntegrations.twilioConfirm")}
           </label>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setTwilioDisconnect(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setTwilioDisconnect(false)}>{t("common.cancel")}</button>
             <button
               className="btn"
               style={{ background: "var(--ds-danger)", color: "#fff" }}
@@ -593,10 +595,10 @@ export default function IntegrationsPage() {
               onClick={() => {
                 patchState((s) => ({ ...s, twilio: null }));
                 setTwilioDisconnect(false);
-                toast("Twilio disconnected successfully");
+                toast(t("setIntegrations.twilioDisconnectedToast"));
               }}
             >
-              Disconnect
+              {t("setIntegrations.disconnect")}
             </button>
           </div>
         </Overlay>

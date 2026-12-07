@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   apiGetLimits,
   apiGetLocationsEx,
@@ -17,9 +18,11 @@ import { PageHead, CopyButton, Toggle } from "./common";
  * Settings → Locations: "Your Locations" sidebar, add-location flow
  * (plan-gated by the plan's location limit), the channel/integration
  * matrix per location, copyable Location ID, edit and delete.
+ * Strings live in locales/{en,es}/setLocations.json.
  */
 
 export default function LocationsPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const business = useActiveBusiness();
@@ -59,7 +62,7 @@ export default function LocationsPage() {
       setAddOpen(false);
       setNewName("");
       queryClient.invalidateQueries({ queryKey: ["settings", "locationsEx"] });
-      toast(`${name} added`);
+      toast(t("setLocations.addedToast", { name }));
     },
   });
 
@@ -74,7 +77,7 @@ export default function LocationsPage() {
       setDeleteTarget(null);
       setDeleteChecked(false);
       queryClient.invalidateQueries({ queryKey: ["settings", "locationsEx"] });
-      toast("Location deleted successfully");
+      toast(t("setLocations.deletedToast"));
     },
   });
 
@@ -89,7 +92,7 @@ export default function LocationsPage() {
     onSuccess: () => {
       setEditName(null);
       queryClient.invalidateQueries({ queryKey: ["settings", "locationsEx"] });
-      toast("Updated location successfully");
+      toast(t("setLocations.updatedToast"));
     },
   });
 
@@ -102,13 +105,13 @@ export default function LocationsPage() {
   });
 
   if (planLoading || exLoading || !plan || !ex || !business) {
-    return <Spinner label="Loading locations…" />;
+    return <Spinner label={t("setLocations.loading")} />;
   }
 
   function tryAdd() {
     const name = newName.trim();
-    if (name.length < 2) return toast("Enter a location name.");
-    if (locations.includes(name)) return toast("That location already exists.");
+    if (name.length < 2) return toast(t("setLocations.errName"));
+    if (locations.includes(name)) return toast(t("setLocations.errExists"));
     addLocation.mutate(name);
   }
 
@@ -117,15 +120,15 @@ export default function LocationsPage() {
   return (
     <div>
       <PageHead
-        title="Locations"
-        description={`Your plan allows up to ${plan.locationLimit} location${plan.locationLimit > 1 ? "s" : ""}.`}
+        title={t("setLocations.title")}
+        description={t("setLocations.planDesc", { count: plan.locationLimit })}
       />
 
       <div className="loc" style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", gap: "1.2rem", alignItems: "start" }}>
         {/* sidebar */}
         <aside className="card" style={{ padding: ".8rem" }}>
           <div className="row row--between" style={{ marginBottom: ".5rem" }}>
-            <b className="small">Your Locations</b>
+            <b className="small">{t("setLocations.yourLocations")}</b>
             <span className="badge">{locations.length}/{plan.locationLimit}</span>
           </div>
 
@@ -140,7 +143,7 @@ export default function LocationsPage() {
                 {loc}
               </button>
             ))}
-            {locations.length === 0 && <span className="small muted" style={{ padding: ".4rem" }}>No locations found</span>}
+            {locations.length === 0 && <span className="small muted" style={{ padding: ".4rem" }}>{t("setLocations.emptyState")}</span>}
           </div>
 
           <button
@@ -148,12 +151,12 @@ export default function LocationsPage() {
             style={{ width: "100%", marginTop: ".7rem", opacity: atLimit ? 0.6 : 1 }}
             title={
               atLimit
-                ? "You’ve reached the maximum number of locations allowed by your subscription plan. To add a new location, open your billing portal and increase the quantity of locations in your subscription. Once updated, you’ll be able to add more locations."
-                : "Add a New Location"
+                ? t("setLocations.maxDesc")
+                : t("setLocations.addTitle")
             }
             onClick={() => (atLimit ? setMaxDialog(true) : setAddOpen(true))}
           >
-            {atLimit ? "You can’t add more locations" : "+ Add location"}
+            {atLimit ? t("setLocations.atLimitLabel") : t("setLocations.addLabel")}
           </button>
         </aside>
 
@@ -168,8 +171,8 @@ export default function LocationsPage() {
               <div className="row" style={{ gap: ".5rem" }}>
                 <CopyButton
                   text={extra?.id ?? locationIdFor(current)}
-                  label="Copy Location ID"
-                  toastLabel={`Location ID for ${current} copied`}
+                  label={t("setLocations.copyIdLabel")}
+                  toastLabel={t("setLocations.copyIdToast", { name: current })}
                 />
                 <button
                   className="btn btn--ghost btn--sm"
@@ -178,7 +181,7 @@ export default function LocationsPage() {
                     setEditValue(current);
                   }}
                 >
-                  Edit
+                  {t("common.edit")}
                 </button>
                 <button
                   className="btn btn--ghost btn--sm"
@@ -188,7 +191,7 @@ export default function LocationsPage() {
                     setDeleteChecked(false);
                   }}
                 >
-                  Delete
+                  {t("common.delete")}
                 </button>
               </div>
             </div>
@@ -196,56 +199,56 @@ export default function LocationsPage() {
             <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", marginTop: "1rem" }}>
               {/* Review sites */}
               <div style={{ border: "1px solid var(--ds-main-border)", borderRadius: "var(--ds-corners)", padding: ".8rem" }}>
-                <b className="small">Review Sites</b>
+                <b className="small">{t("setLocations.reviewSites")}</b>
                 <div style={{ display: "grid", gap: ".4rem", marginTop: ".5rem" }}>
                   <div className="row row--between small">
                     <span>Google</span>
-                    <span className="badge badge--green">Active</span>
+                    <span className="badge badge--green">{t("setLocations.active")}</span>
                   </div>
                   <div className="row row--between small">
                     <span>Yelp</span>
-                    <span className="badge">Not connected</span>
+                    <span className="badge">{t("setLocations.notConnected")}</span>
                   </div>
                   <div className="row row--between small">
                     <span>Trustpilot</span>
-                    <span className="badge">Coming soon</span>
+                    <span className="badge">{t("common.comingSoon")}</span>
                   </div>
                 </div>
               </div>
 
               {/* Social */}
               <div style={{ border: "1px solid var(--ds-main-border)", borderRadius: "var(--ds-corners)", padding: ".8rem" }}>
-                <b className="small">Social Media</b>
+                <b className="small">{t("setLocations.socialMedia")}</b>
                 <div style={{ display: "grid", gap: ".4rem", marginTop: ".5rem" }}>
                   <div className="row row--between small">
                     <span>Facebook</span>
-                    <span className="badge">Not connected</span>
+                    <span className="badge">{t("setLocations.notConnected")}</span>
                   </div>
                   <div className="row row--between small">
                     <span>Instagram</span>
-                    <span className="badge">Not connected</span>
+                    <span className="badge">{t("setLocations.notConnected")}</span>
                   </div>
                   <div className="row row--between small">
                     <span>TikTok</span>
-                    <span className="badge">Not connected</span>
+                    <span className="badge">{t("setLocations.notConnected")}</span>
                   </div>
                 </div>
               </div>
 
               {/* Channels */}
               <div style={{ border: "1px solid var(--ds-main-border)", borderRadius: "var(--ds-corners)", padding: ".8rem" }}>
-                <b className="small">Channels</b>
+                <b className="small">{t("setLocations.channels")}</b>
                 <div style={{ display: "grid", gap: ".4rem", marginTop: ".5rem" }}>
                   <div className="row row--between small">
-                    <span title="The 1-way SMS channel sends messages through a shared number pool that isn’t associated with your business.">1-way SMS</span>
-                    <span className="badge badge--green">Active</span>
+                    <span title={t("setLocations.oneWaySmsHint")}>{t("setLocations.oneWaySms")}</span>
+                    <span className="badge badge--green">{t("setLocations.active")}</span>
                   </div>
                   <Toggle
-                    label="2-way SMS"
+                    label={t("setLocations.twoWaySms")}
                     description={
                       extra?.twoWayNumber
-                        ? `Dedicated number ${extra.twoWayNumber}`
-                        : "The 2-way SMS channel uses a dedicated phone number linked to your business location, ensuring maximum message deliverability."
+                        ? t("setLocations.dedicatedNumber", { number: extra.twoWayNumber })
+                        : t("setLocations.twoWayDesc")
                     }
                     checked={Boolean(extra?.twoWaySms)}
                     onChange={(v) =>
@@ -260,20 +263,21 @@ export default function LocationsPage() {
                   />
                   <div className="row row--between small">
                     <span>WhatsApp</span>
-                    <span className="badge">Not connected</span>
+                    <span className="badge">{t("setLocations.notConnected")}</span>
                   </div>
                 </div>
               </div>
             </div>
 
             <p className="small muted" style={{ marginTop: ".9rem" }}>
-              Location ID: <code>{extra?.id ?? locationIdFor(current)}</code> — use it when calling the API or
-              opening automations for this location.
+              {t("setLocations.locationIdPrefix")}{" "}
+              <code>{extra?.id ?? locationIdFor(current)}</code>{" "}
+              {t("setLocations.locationIdSuffix")}
             </p>
           </div>
         ) : (
           <div className="card">
-            <p className="muted small">No locations found</p>
+            <p className="muted small">{t("setLocations.emptyState")}</p>
           </div>
         )}
       </div>
@@ -281,13 +285,13 @@ export default function LocationsPage() {
       {/* Add location dialog */}
       {addOpen && (
         <Overlay onClose={() => setAddOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>New Location</h2>
-          <p className="small muted">Give your new location a name — you can connect its channels afterwards.</p>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setLocations.newLocationTitle")}</h2>
+          <p className="small muted">{t("setLocations.newLocationDesc")}</p>
           <div className="field" style={{ marginTop: ".8rem" }}>
-            <label>Name</label>
+            <label>{t("common.name")}</label>
             <input
               className="input"
-              placeholder="Enter a name..."
+              placeholder={t("setLocations.namePlaceholder")}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && tryAdd()}
@@ -295,9 +299,9 @@ export default function LocationsPage() {
             />
           </div>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setAddOpen(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setAddOpen(false)}>{t("common.cancel")}</button>
             <button className="btn btn--brand" disabled={addLocation.isPending} onClick={tryAdd}>
-              {addLocation.isPending ? "Adding…" : "Add location"}
+              {addLocation.isPending ? t("setLocations.adding") : t("setLocations.addLocationBtn")}
             </button>
           </div>
         </Overlay>
@@ -306,14 +310,12 @@ export default function LocationsPage() {
       {/* Max locations dialog */}
       {maxDialog && (
         <Overlay onClose={() => setMaxDialog(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Maximum locations reached</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setLocations.maxTitle")}</h2>
           <p className="small muted">
-            You’ve reached the maximum number of locations allowed by your subscription plan. To add a new
-            location, open your billing portal and increase the quantity of locations in your subscription. Once
-            updated, you’ll be able to add more locations.
+            {t("setLocations.maxDesc")}
           </p>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--brand" onClick={() => setMaxDialog(false)}>Go to Billing</button>
+            <button className="btn btn--brand" onClick={() => setMaxDialog(false)}>{t("setLocations.goToBilling")}</button>
           </div>
         </Overlay>
       )}
@@ -321,13 +323,13 @@ export default function LocationsPage() {
       {/* Edit name dialog */}
       {editName && (
         <Overlay onClose={() => setEditName(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Edit Location</h2>
-          <p className="small muted">Edit the name of your location.</p>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setLocations.editTitle")}</h2>
+          <p className="small muted">{t("setLocations.editDesc")}</p>
           <div className="field" style={{ marginTop: ".8rem" }}>
-            <label>Name</label>
+            <label>{t("common.name")}</label>
             <input
               className="input"
-              placeholder="Enter a name..."
+              placeholder={t("setLocations.namePlaceholder")}
               value={editValue}
               onChange={(e) => setEditValue(e.target.value)}
               autoFocus
@@ -340,13 +342,13 @@ export default function LocationsPage() {
             />
           </div>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setEditName(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setEditName(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={saveName.isPending || editValue.trim().length < 2 || editValue.trim() === editName}
               onClick={() => saveName.mutate({ from: editName, to: editValue.trim() })}
             >
-              {saveName.isPending ? "Saving…" : "Save"}
+              {saveName.isPending ? t("common.saving") : t("common.save")}
             </button>
           </div>
         </Overlay>
@@ -355,11 +357,11 @@ export default function LocationsPage() {
       {/* Delete location dialog */}
       {deleteTarget && (
         <Overlay onClose={() => setDeleteTarget(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Delete location</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setLocations.deleteTitle")}</h2>
           <p className="small muted">
-            By proceeding with this action, you will delete the location <strong>{deleteTarget}</strong>,
-            permanently removing all associated data, including channel connections and integrations. Confirm to
-            proceed with the deletion.
+            {t("setLocations.deleteDescBefore")}{" "}
+            <strong>{deleteTarget}</strong>
+            {t("setLocations.deleteDescAfter")}
           </p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "center" }}>
             <input
@@ -367,17 +369,17 @@ export default function LocationsPage() {
               checked={deleteChecked}
               onChange={(e) => setDeleteChecked(e.target.checked)}
             />
-            I confirm that I want to delete this location.
+            {t("setLocations.deleteConfirm")}
           </label>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setDeleteTarget(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setDeleteTarget(null)}>{t("common.cancel")}</button>
             <button
               className="btn"
               style={{ background: "var(--ds-danger)", color: "#fff" }}
               disabled={!deleteChecked || removeLocation.isPending}
               onClick={() => removeLocation.mutate(deleteTarget)}
             >
-              {removeLocation.isPending ? "Deleting…" : "Delete"}
+              {removeLocation.isPending ? t("setLocations.deleting") : t("common.delete")}
             </button>
           </div>
         </Overlay>

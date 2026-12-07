@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useActiveBusiness } from "../store/auth";
 import { Spinner, useToast } from "../components/ui";
 import { apiGetReviews } from "../lib/coreApi";
@@ -10,14 +11,16 @@ import { apiGetSentiment } from "../lib/performanceApi";
 
 type Tab = "reviews" | "sentiment" | "ranking" | "google";
 
+// Labels hold translation keys (rendered as t(`home.${label}`)).
 const TABS: { id: Tab; label: string }[] = [
-  { id: "reviews", label: "Review Statistics" },
-  { id: "sentiment", label: "Sentiment Analysis" },
-  { id: "ranking", label: "Ranking & Competitors" },
-  { id: "google", label: "Google Performance" },
+  { id: "reviews", label: "tabReviews" },
+  { id: "sentiment", label: "tabSentiment" },
+  { id: "ranking", label: "tabRanking" },
+  { id: "google", label: "tabGoogle" },
 ];
 
 export default function HomePage() {
+  const { t } = useTranslation();
   const business = useActiveBusiness();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("reviews");
@@ -62,7 +65,7 @@ export default function HomePage() {
     a.download = "megaboa-reviews.csv";
     a.click();
     URL.revokeObjectURL(url);
-    toast("Exported CSV");
+    toast(t("home.csvExported"));
   }
 
   // New businesses (and demo businesses with every review removed) show an
@@ -72,21 +75,20 @@ export default function HomePage() {
       <div>
         <div className="row row--between wrap" style={{ marginBottom: "1.1rem" }}>
           <div>
-            <h1 style={{ fontSize: 26 }}>Welcome back, {business?.name ?? ""} 👋</h1>
-            <p className="muted">Here's how your reputation is performing this month.</p>
+            <h1 style={{ fontSize: 26 }}>{t("home.welcome", { name: business?.name ?? "" })}</h1>
+            <p className="muted">{t("home.subtitle")}</p>
           </div>
         </div>
 
         <div className="card" style={{ padding: "2.6rem 1.5rem", textAlign: "center" }}>
           <div style={{ fontSize: 34 }}>⭐</div>
-          <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>No reviews yet</h2>
+          <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>{t("home.noReviewsYet")}</h2>
           <p className="muted" style={{ maxWidth: 480, margin: "0 auto" }}>
-            Once customers review {business?.name ?? "your business"}, their feedback will show up
-            here — along with reply suggestions, sentiment analysis and ranking stats.
+            {t("home.noReviewsDesc", { name: business?.name ?? t("home.yourBusiness") })}
           </p>
           <div className="row" style={{ justifyContent: "center", marginTop: "1.1rem", gap: "0.6rem" }}>
-            <a className="btn btn--brand" href="/reputation/link">Set up your Review Link</a>
-            <a className="btn btn--soft" href="/reputation/contacts">Import contacts</a>
+            <a className="btn btn--brand" href="/reputation/link">{t("home.setupReviewLink")}</a>
+            <a className="btn btn--soft" href="/reputation/contacts">{t("home.importContacts")}</a>
           </div>
         </div>
       </div>
@@ -97,13 +99,13 @@ export default function HomePage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1.1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Welcome back, {business?.name ?? ""} 👋</h1>
-          <p className="muted">Here's how your reputation is performing this month.</p>
+          <h1 style={{ fontSize: 26 }}>{t("home.welcome", { name: business?.name ?? "" })}</h1>
+          <p className="muted">{t("home.subtitle")}</p>
         </div>
         <div className="row">
-          <button className="btn btn--soft btn--sm" onClick={() => toast("Quick Requests — Phase 2")}>Quick Requests</button>
-          <button className="btn btn--soft btn--sm" onClick={() => toast("Campaigns — Phase 2")}>Campaigns</button>
-          <button className="btn btn--ghost btn--sm" onClick={() => toast("Kiosk Mode — Phase 2")}>Kiosk Mode</button>
+          <button className="btn btn--soft btn--sm" onClick={() => toast(t("home.quickRequestsToast"))}>{t("home.quickRequests")}</button>
+          <button className="btn btn--soft btn--sm" onClick={() => toast(t("home.campaignsToast"))}>{t("home.campaigns")}</button>
+          <button className="btn btn--ghost btn--sm" onClick={() => toast(t("home.kioskModeToast"))}>{t("home.kioskMode")}</button>
         </div>
       </div>
 
@@ -111,7 +113,7 @@ export default function HomePage() {
       <div className="tabs">
         {TABS.map((tb) => (
           <button key={tb.id} className={`tabs__tab ${tab === tb.id ? "is-active" : ""}`} onClick={() => setTab(tb.id)}>
-            {tb.label}
+            {t(`home.${tb.label}`)}
           </button>
         ))}
       </div>
@@ -119,9 +121,9 @@ export default function HomePage() {
       {tab === "reviews" && (
         <>
           <div className="grid grid--3" style={{ marginTop: "1.1rem" }}>
-            <StatCard title="Aggregated Reviews" value={isLoading ? "…" : String(stats.total)} delta="+12 in November" />
-            <StatCard title="Average Rating" value={isLoading ? "…" : stats.avg} delta="+0.3 in November" stars={Number(stats.avg)} />
-            <StatCard title="Private Feedback" value={String(stats.privateFeedback)} delta="Needs your reply" tone="warn" />
+            <StatCard title={t("home.statAggregatedReviews")} value={isLoading ? "…" : String(stats.total)} delta={t("home.statAggregatedDelta")} />
+            <StatCard title={t("home.statAverageRating")} value={isLoading ? "…" : stats.avg} delta={t("home.statAverageDelta")} stars={Number(stats.avg)} />
+            <StatCard title={t("home.statPrivateFeedback")} value={String(stats.privateFeedback)} delta={t("home.needsReply")} tone="warn" />
           </div>
 
           <div className="grid grid--2" style={{ marginTop: "1rem" }}>
@@ -129,48 +131,48 @@ export default function HomePage() {
               <div className="card" key={s.site}>
                 <div className="row row--between">
                   <b>{s.site}</b>
-                  <span className="badge badge--green">{s.recommended}% recommended</span>
+                  <span className="badge badge--green">{t("home.recommendedPercent", { percent: s.recommended })}</span>
                 </div>
                 <div className="row" style={{ marginTop: "0.6rem", gap: "1.6rem" }}>
-                  <Kpi label="Reviews" value={String(s.reviews)} />
-                  <Kpi label="Rating" value={`${s.rating} / ${s.maxRating}`} />
-                  <Kpi label="TrustScore" value={String(Math.round(s.recommended * 0.94))} />
+                  <Kpi label={t("home.kpiReviews")} value={String(s.reviews)} />
+                  <Kpi label={t("home.kpiRating")} value={`${s.rating} / ${s.maxRating}`} />
+                  <Kpi label={t("home.kpiTrustScore")} value={String(Math.round(s.recommended * 0.94))} />
                 </div>
               </div>
             ))}
 
             <div className="card goal">
-              <div className="card__title">Next Goal</div>
-              <div className="goal__level">LEVEL 3 · TRUSTED</div>
+              <div className="card__title">{t("home.nextGoal")}</div>
+              <div className="goal__level">{t("home.goalLevel")}</div>
               <p style={{ fontWeight: 700, fontSize: 16 }}>
                 {stats.needed > 0
-                  ? `Achieve a 4.7 rating — you need ${stats.needed} more 5-star reviews`
-                  : "🎉 Goal reached — you're above a 4.7 rating!"}
+                  ? t("home.goalNeeded", { needed: stats.needed })
+                  : t("home.goalReached")}
               </p>
               <div className="goal__bar">
                 <div className="goal__fill" style={{ width: `${Math.min(100, (Number(stats.avg) / 5) * 100)}%` }} />
               </div>
               <div className="row row--between small muted">
-                <span>Current {stats.avg}</span>
-                <span>Target 4.7 · {stats.fiveStar} five-star reviews</span>
+                <span>{t("home.goalCurrent", { avg: stats.avg })}</span>
+                <span>{t("home.goalTarget", { fiveStar: stats.fiveStar })}</span>
               </div>
               <button
                 className="btn btn--brand btn--block"
                 style={{ marginTop: "0.8rem" }}
-                onClick={() => toast("Keep collecting 5-star reviews to level up 🎉")}
+                onClick={() => toast(t("home.levelUpToast"))}
               >
-                Level Up
+                {t("home.levelUp")}
               </button>
             </div>
 
             <div className="card">
-              <div className="card__title">Agent Activity</div>
-              <p className="small muted">Your AI agents work in the background — here's what they've done lately.</p>
+              <div className="card__title">{t("home.agentActivity")}</div>
+              <p className="small muted">{t("home.agentActivityDesc")}</p>
               {recentActivity.length === 0 ? (
                 <div className="row wrap" style={{ marginTop: "0.7rem", gap: "0.5rem" }}>
                   {["seo", "social", "geo"].map((a) => (
                     <Link key={a} to={`/ai-agent/${a}`} className="badge badge--blue" style={{ textDecoration: "none" }}>
-                      {a === "seo" ? "SEO" : a === "social" ? "Social" : "GEO"} Agent · configure
+                      {a === "seo" ? t("nav.seoAgent") : a === "social" ? t("nav.socialAgent") : t("nav.geoAgent")} · {t("home.configure")}
                     </Link>
                   ))}
                 </div>
@@ -192,7 +194,7 @@ export default function HomePage() {
                     </Link>
                   ))}
                   <Link to="/ai-agent" className="small" style={{ color: "var(--brand-dark)", fontWeight: 600, textDecoration: "none" }}>
-                    View all agent activity →
+                    {t("home.viewAllActivity")}
                   </Link>
                 </div>
               )}
@@ -203,32 +205,32 @@ export default function HomePage() {
 
       {tab === "sentiment" && (
         !sentiment ? (
-          <Spinner label="Loading sentiment…" />
+          <Spinner label={t("home.loadingSentiment")} />
         ) : (
         <div className="grid" style={{ marginTop: "1.1rem" }}>
           <div className="card">
-            <div className="card__title">AI Sentiment Analysis · updated {sentiment.updatedAt}</div>
+            <div className="card__title">{t("home.sentimentUpdated", { date: sentiment.updatedAt })}</div>
             <p>{sentiment.summary}</p>
           </div>
           <div className="grid grid--2">
             <div className="card">
-              <div className="card__title" style={{ color: "var(--ds-main-green-dark)" }}>What's Going Well</div>
+              <div className="card__title" style={{ color: "var(--ds-main-green-dark)" }}>{t("home.whatsGoingWell")}</div>
               <ul className="bullets">
                 {sentiment.whatsGoingWell.map((w) => <li key={w}>{w}</li>)}
               </ul>
             </div>
             <div className="card">
-              <div className="card__title" style={{ color: "var(--ds-danger)" }}>Areas to Improve</div>
+              <div className="card__title" style={{ color: "var(--ds-danger)" }}>{t("home.areasToImprove")}</div>
               <ul className="bullets">
                 {sentiment.areasToImprove.map((w) => <li key={w}>{w}</li>)}
               </ul>
             </div>
           </div>
           <div className="card">
-            <div className="card__title">Action Plan</div>
+            <div className="card__title">{t("home.actionPlan")}</div>
             <table className="table">
               <thead>
-                <tr><th>Horizon</th><th>Task</th><th>Priority</th></tr>
+                <tr><th>{t("home.horizon")}</th><th>{t("home.task")}</th><th>{t("home.priority")}</th></tr>
               </thead>
               <tbody>
                 {sentiment.actionPlan.map((a) => (
@@ -252,19 +254,19 @@ export default function HomePage() {
       {tab === "ranking" && (
         <div className="grid grid--2" style={{ marginTop: "1.1rem" }}>
           <div className="card">
-            <div className="card__title">Local Rank Tracker · Maps Ranking</div>
+            <div className="card__title">{t("home.rankTracker")}</div>
             <div className="placeholderBox">
-              <b>Geogrid rank map</b>
-              <span className="muted small">Keyword + radius grid showing your Google Maps position (Top 1–3 = 60–70% of clicks).</span>
-              <span className="badge badge--brand">Phase 3</span>
+              <b>{t("home.geogridTitle")}</b>
+              <span className="muted small">{t("home.geogridDesc")}</span>
+              <span className="badge badge--brand">{t("home.phase3")}</span>
             </div>
           </div>
           <div className="card">
-            <div className="card__title">Competitor Analysis</div>
+            <div className="card__title">{t("home.competitorAnalysis")}</div>
             <div className="placeholderBox">
-              <b>Scatter: reviews × rating</b>
-              <span className="muted small">Quadrants: Market Leader · Hidden Champions · Low Visibility · Reputation Risk.</span>
-              <span className="badge badge--brand">Phase 3</span>
+              <b>{t("home.scatterTitle")}</b>
+              <span className="muted small">{t("home.quadrantsDesc")}</span>
+              <span className="badge badge--brand">{t("home.phase3")}</span>
             </div>
           </div>
         </div>
@@ -272,16 +274,16 @@ export default function HomePage() {
 
       {tab === "google" && (
         <div className="grid grid--3" style={{ marginTop: "1.1rem" }}>
-          <StatCard title="Search Impressions (30d)" value="12.4K" delta="+18%" />
-          <StatCard title="Actions (30d)" value="1,318" delta="+9%" />
-          <StatCard title="Top Keyword" value="brunch brooklyn" delta="#3 avg position" />
+          <StatCard title={t("home.statSearchImpressions")} value="12.4K" delta="+18%" />
+          <StatCard title={t("home.statActions")} value="1,318" delta="+9%" />
+          <StatCard title={t("home.statTopKeyword")} value="brunch brooklyn" delta={t("home.deltaAvgPosition")} />
         </div>
       )}
 
       {/* Your results */}
       <div className="row row--between" style={{ margin: "2rem 0 0.8rem" }}>
-        <h2 style={{ fontSize: 19 }}>Your Results since joining</h2>
-        <button className="btn btn--ghost btn--sm" onClick={exportCsv}>Export CSV</button>
+        <h2 style={{ fontSize: 19 }}>{t("home.resultsTitle")}</h2>
+        <button className="btn btn--ghost btn--sm" onClick={exportCsv}>{t("home.exportCsv")}</button>
       </div>
       <div className="grid grid--3">
         {resultsSinceJoining.map((r) => (

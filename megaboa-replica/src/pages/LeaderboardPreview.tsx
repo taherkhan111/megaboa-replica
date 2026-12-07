@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetEmployees } from "../lib/peopleApi";
 import { businessName, businessSlug } from "../lib/scope";
 import { computeLeaderboard } from "./LeaderboardPage";
 
 /** Public, unguarded leaderboard (shareable link like Megaboa's public leaderboard). */
 export default function LeaderboardPreview() {
+  const { t } = useTranslation();
   const { data: employees = [] } = useQuery({ queryKey: ["employees"], queryFn: apiGetEmployees });
   const rows = useMemo(() => computeLeaderboard(employees, 1, "reviews"), [employees]);
   const medals = ["🥇", "🥈", "🥉"];
@@ -14,22 +16,22 @@ export default function LeaderboardPreview() {
     <div className="lbp">
       <div className="lbp__inner">
         <div className="lbp__brand">☀️ {businessName()}</div>
-        <h1>Review Leaderboard</h1>
-        <p className="muted">Our team's results — ranked by reviews attributed this season. Recognize the crew that made it happen!</p>
+        <h1>{t("leaderboard.previewTitle")}</h1>
+        <p className="muted">{t("leaderboard.previewDesc")}</p>
 
         <div className="lbp__podium">
           {rows.slice(0, 3).map((r) => (
             <div key={r.name} className={`lbp__pod ${r.rank === 1 ? "is-first" : ""}`}>
               <span style={{ fontSize: 26 }}>{medals[r.rank - 1]}</span>
               <b>{r.name}</b>
-              <span className="small muted">{r.reviews} reviews · {r.conversion.toFixed(0)}% conversion</span>
+              <span className="small muted">{t("leaderboard.podiumStat", { count: r.reviews, pct: r.conversion.toFixed(0) })}</span>
             </div>
           ))}
         </div>
 
         <table className="ct__table" style={{ marginTop: "1.2rem", background: "#fff", borderRadius: 12, overflow: "hidden" }}>
           <thead>
-            <tr><th>Rank</th><th>Team member</th><th>Visits</th><th>Reviews</th><th>Conversion</th></tr>
+            <tr><th>{t("leaderboard.colRank")}</th><th>{t("leaderboard.colTeamMember")}</th><th>{t("leaderboard.colVisits")}</th><th>{t("leaderboard.colReviews")}</th><th>{t("leaderboard.colConversion")}</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -44,7 +46,7 @@ export default function LeaderboardPreview() {
           </tbody>
         </table>
 
-        <p className="muted small" style={{ marginTop: "1rem" }}>Powered by Megaboa · review.{businessSlug()}.co</p>
+        <p className="muted small" style={{ marginTop: "1rem" }}>{t("leaderboard.poweredBy")} · review.{businessSlug()}.co</p>
       </div>
 
       <style>{`

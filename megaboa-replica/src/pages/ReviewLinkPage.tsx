@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import QRCode from "qrcode";
 import { apiGetReviewLink, apiSaveReviewLink } from "../lib/engagementApi";
 import type { ReviewLinkSettings } from "../types";
 import { Spinner, useToast } from "../components/ui";
 
 export default function ReviewLinkPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data: settings, isLoading } = useQuery({ queryKey: ["reviewLink"], queryFn: apiGetReviewLink });
@@ -28,11 +30,11 @@ export default function ReviewLinkPage() {
     mutationFn: apiSaveReviewLink,
     onSuccess: (saved) => {
       queryClient.setQueryData(["reviewLink"], saved);
-      toast("Review link settings saved ✓");
+      toast(t("link.savedToast"));
     },
   });
 
-  if (isLoading || !draft) return <Spinner label="Loading review link…" />;
+  if (isLoading || !draft) return <Spinner label={t("link.loading")} />;
 
   const fullUrl = `https://${draft.shortUrl}`;
 
@@ -44,15 +46,15 @@ export default function ReviewLinkPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Review Link</h1>
-          <p className="muted">One smart link that routes happy customers to public review sites and unhappy ones to private feedback.</p>
+          <h1 style={{ fontSize: 26 }}>{t("link.title")}</h1>
+          <p className="muted">{t("link.desc")}</p>
         </div>
         <div className="row">
           <a className="btn btn--ghost" href="/preview/review-link" target="_blank" rel="noreferrer">
-            Open live preview ↗
+            {t("link.openPreview")}
           </a>
           <button className="btn btn--brand" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate(draft)}>
-            {saveMutation.isPending ? "Saving…" : "Save settings"}
+            {saveMutation.isPending ? t("common.saving") : t("common.saveSettings")}
           </button>
         </div>
       </div>
@@ -60,46 +62,46 @@ export default function ReviewLinkPage() {
       <div className="grid grid--2" style={{ gridTemplateColumns: "1fr 320px" }}>
         {/* left: funnel */}
         <div className="card">
-          <div className="card__title">Link funnel</div>
+          <div className="card__title">{t("link.funnelTitle")}</div>
           <div className="funnel">
             <div className="funnel__node funnel__node--main">
-              <b>Experience Page</b>
-              <span className="small muted">Visitor rates their visit (stars, faces or thumbs)</span>
+              <b>{t("link.experiencePage")}</b>
+              <span className="small muted">{t("link.experienceDesc")}</span>
             </div>
             <div className="funnel__arrows">
               <div className="funnel__branch">
                 <span className="funnel__branchLabel funnel__branchLabel--up">
-                  {draft.ratingThreshold}★ and up
+                  {t("link.thresholdUp", { n: draft.ratingThreshold })}
                 </span>
                 <span className="funnel__arrow">→</span>
               </div>
               <div className="funnel__branch">
-                <span className="funnel__branchLabel funnel__branchLabel--down">below {draft.ratingThreshold}★</span>
+                <span className="funnel__branchLabel funnel__branchLabel--down">{t("link.thresholdBelow", { n: draft.ratingThreshold })}</span>
                 <span className="funnel__arrow">→</span>
               </div>
             </div>
             <div className="funnel__split">
               <div className="funnel__node funnel__node--good">
-                <b>Review Page</b>
-                <span className="small muted">Sends happy customers to Google / Facebook{draft.aiSuggestion ? " · AI helps them write the review" : ""}</span>
-                <span className="funnel__tail">→ Thank You (public)</span>
+                <b>{t("link.reviewPage")}</b>
+                <span className="small muted">{t("link.reviewDesc")}{draft.aiSuggestion ? t("link.aiSuffix") : ""}</span>
+                <span className="funnel__tail">{t("link.thanksPublicTail")}</span>
               </div>
               <div className="funnel__node funnel__node--bad">
-                <b>Contact Page</b>
-                <span className="small muted">Captures negative experiences as private feedback, replied by email</span>
-                <span className="funnel__tail">→ Thank You (private)</span>
+                <b>{t("link.contactPage")}</b>
+                <span className="small muted">{t("link.contactDesc")}</span>
+                <span className="funnel__tail">{t("link.thanksPrivateTail")}</span>
               </div>
             </div>
           </div>
 
-          <div className="card__title" style={{ marginTop: "1.2rem" }}>Settings</div>
+          <div className="card__title" style={{ marginTop: "1.2rem" }}>{t("link.settingsTitle")}</div>
           <div className="lk__settings">
             <div className="field">
-              <label>Custom short link</label>
+              <label>{t("link.customShortLink")}</label>
               <input className="input" value={draft.shortUrl} onChange={(e) => update("shortUrl", e.target.value)} />
             </div>
             <div className="field">
-              <label>Rating threshold — {draft.ratingThreshold}★ and up go public</label>
+              <label>{t("link.ratingThresholdLabel", { n: draft.ratingThreshold })}</label>
               <input
                 type="range"
                 min={1}
@@ -108,33 +110,33 @@ export default function ReviewLinkPage() {
                 onChange={(e) => update("ratingThreshold", Number(e.target.value))}
               />
             </div>
-            <Toggle label="AI Review Suggestion — AI helps customers write their review" checked={draft.aiSuggestion} onChange={(v) => update("aiSuggestion", v)} />
-            <Toggle label="Require personal-data consent checkbox" checked={draft.requireConsent} onChange={(v) => update("requireConsent", v)} />
-            <Toggle label="Disable branding (remove 'Powered by')" checked={draft.disableBranding} onChange={(v) => update("disableBranding", v)} />
+            <Toggle label={t("link.toggleAi")} checked={draft.aiSuggestion} onChange={(v) => update("aiSuggestion", v)} />
+            <Toggle label={t("link.toggleConsent")} checked={draft.requireConsent} onChange={(v) => update("requireConsent", v)} />
+            <Toggle label={t("link.toggleNoBranding")} checked={draft.disableBranding} onChange={(v) => update("disableBranding", v)} />
           </div>
         </div>
 
         {/* right: QR */}
         <div className="card lk__qrCard">
-          <div className="card__title">QR code</div>
-          {qr ? <img className="lk__qr" src={qr} alt="Review link QR code" /> : <Spinner />}
+          <div className="card__title">{t("link.qrTitle")}</div>
+          {qr ? <img className="lk__qr" src={qr} alt={t("link.qrAlt")} /> : <Spinner />}
           <p className="small muted" style={{ textAlign: "center" }}>
-            “Scan the QR code to leave us a review” — print it for tables, receipts and kiosks.
+            {t("link.qrHint")}
           </p>
           <button className="btn btn--ghost btn--block" onClick={() => {
             const a = document.createElement("a");
             a.href = qr;
             a.download = "review-qr.png";
             a.click();
-            toast("QR code downloaded");
+            toast(t("link.qrDownloaded"));
           }}>
-            Download PNG
+            {t("link.downloadPng")}
           </button>
           <button className="btn btn--soft btn--block" onClick={() => {
             navigator.clipboard?.writeText(fullUrl);
-            toast("Review link copied to clipboard");
+            toast(t("link.linkCopied"));
           }}>
-            Copy link
+            {t("link.copyLink")}
           </button>
           <div className="lk__url small">{fullUrl}</div>
         </div>

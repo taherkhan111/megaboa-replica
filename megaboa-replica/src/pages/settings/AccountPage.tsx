@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   apiGetAccount,
   apiRegenerateApiKey,
@@ -10,11 +11,22 @@ import type { BillingInfo } from "../../types";
 import { useAuth, useActiveBusiness } from "../../store/auth";
 import { Spinner, useToast } from "../../components/ui";
 import { PageHead, Tabs, CopyButton } from "./common";
+import {
+  SUPPORTED_LANGUAGES,
+  currentLanguage,
+  labelForCode,
+  setLanguage,
+  type LanguageCode,
+} from "../../i18n";
 
 /**
  * Settings → Account: Access (name/language/password), Billing Info
  * (contact + address + business legal sections) and API Key
- * (API Key + Business ID) tabs — real copy from the settings namespace.
+ * (API Key + Business ID) tabs — strings live in locales/{en,es}/setAccount.json.
+ *
+ * The Language selector is the app's language switcher: picking one calls
+ * i18n.changeLanguage + persists to localStorage instantly (the label is
+ * also sent along the next Save so the account record stays in sync).
  */
 
 type TabId = "access" | "billing" | "apiKey";
@@ -33,6 +45,7 @@ const EMPTY_BILLING: BillingInfo = {
 };
 
 export default function AccountPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const session = useAuth((s) => s.session);
@@ -53,7 +66,9 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!data) return;
-    setForm({ fullName: data.fullName, language: data.language, password: "", confirm: "" });
+    // The label always mirrors the live UI language (localStorage-driven);
+    // the server copy is refreshed whenever the user saves Access.
+    setForm({ fullName: data.fullName, language: labelForCode(currentLanguage()), password: "", confirm: "" });
     setBilling(data.billingInfo ?? EMPTY_BILLING);
   }, [data]);
 
@@ -66,18 +81,18 @@ export default function AccountPage() {
     },
     onSuccess: (next) => {
       queryClient.setQueryData(["settings", "account"], next);
-      toast("Account updated successfully");
+      toast(t("setAccount.savedAccount"));
     },
-    onError: () => toast("An error occurred while updating account"),
+    onError: () => toast(t("setAccount.errAccount")),
   });
 
   const saveBilling = useMutation({
     mutationFn: () => apiSaveBillingInfo(billing),
     onSuccess: (next) => {
       queryClient.setQueryData(["settings", "account"], next);
-      toast("Billing information updated successfully");
+      toast(t("setAccount.savedBilling"));
     },
-    onError: () => toast("An error occurred while updating billing information"),
+    onError: () => toast(t("setAccount.errBilling")),
   });
 
   const regenerate = useMutation({
@@ -85,27 +100,26 @@ export default function AccountPage() {
     onSuccess: (next) => {
       queryClient.setQueryData(["settings", "account"], next);
       setRevealed(true);
-      toast("API key regenerated");
+      toast(t("setAccount.apiKeyRegenerated"));
     },
   });
 
-  if (isLoading || !data) return <Spinner label="Loading account…" />;
+  if (isLoading || !data) return <Spinner label={t("setAccount.loading")} />;
 
-  const accessDirty =
-    form.fullName !== data.fullName ||
-    form.language !== data.language ||
-    form.password.length > 0;
+  // Language is deliberately not part of dirty state: switching applies
+  // immediately (i18n + localStorage) and never blocks the Save button.
+  const accessDirty = form.fullName !== data.fullName || form.password.length > 0;
   const billingDirty = JSON.stringify(billing) !== JSON.stringify(data.billingInfo ?? EMPTY_BILLING);
 
   return (
     <div>
-      <PageHead title="Account" description="Manage your access credentials, billing information and API keys." />
+      <PageHead title={t("setAccount.accessTitle")} description={t("setAccount.accessDesc")} />
 
       <Tabs<TabId>
         tabs={[
-          { id: "access", label: "Access" },
-          { id: "billing", label: "Billing Info" },
-          { id: "apiKey", label: "API Key" },
+          { id: "access", label: t("setAccount.tabAccess") },
+          { id: "billing", label: t("setAccount.tabBilling") },
+          { id: "apiKey", label: t("setAccount.tabApiKey") },
         ]}
         value={tab}
         onChange={setTab}
@@ -113,72 +127,79 @@ export default function AccountPage() {
 
       {tab === "access" && (
         <div className="card" style={{ maxWidth: 560 }}>
-          <div className="card__title">Access</div>
+          <div className="card__title">{t("setAccount.accessCard")}</div>
 
           <div className="field">
-            <label>Full Name</label>
+            <label>{t("setAccount.fullName")}</label>
             <input
               className="input"
-              placeholder="Enter your full name..."
+              placeholder={t("setAccount.fullNamePlaceholder")}
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
             />
           </div>
 
           <div className="field">
-            <label>Email</label>
+            <label>{t("setAccount.email")}</label>
             <input className="input" value={session?.email ?? ""} disabled />
-            <span className="small muted">Email address can’t be edited at the moment</span>
+            <span className="small muted">{t("setAccount.emailHint")}</span>
           </div>
 
           <div className="field">
-            <label>Password</label>
+            <label>{t("setAccount.password")}</label>
             <input
               className="input"
               type="password"
-              placeholder="New Password..."
+              placeholder={t("setAccount.passwordPlaceholder")}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
           </div>
 
           <div className="field">
-            <label>Confirm Password</label>
+            <label>{t("setAccount.confirmPassword")}</label>
             <input
               className="input"
               type="password"
-              placeholder="Confirm New Password..."
+              placeholder={t("setAccount.confirmPlaceholder")}
               value={form.confirm}
               onChange={(e) => setForm({ ...form, confirm: e.target.value })}
             />
             {form.password && form.confirm && form.password !== form.confirm && (
-              <span className="small" style={{ color: "var(--ds-danger)" }}>Passwords do not match</span>
+              <span className="small" style={{ color: "var(--ds-danger)" }}>
+                {t("setAccount.passwordMismatch")}
+              </span>
             )}
           </div>
 
           <div className="field">
-            <label>Language</label>
+            <label>{t("setAccount.language")}</label>
             <select
               className="select"
-              value={form.language}
-              onChange={(e) => setForm({ ...form, language: e.target.value })}
+              value={currentLanguage()}
+              onChange={(e) => {
+                const code = e.target.value as LanguageCode;
+                setForm({ ...form, language: labelForCode(code) });
+                void setLanguage(code);
+              }}
             >
-              <option>English</option>
-              <option>Spanish</option>
-              <option>French</option>
-              <option>German</option>
-              <option>Italian</option>
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.label}
+                </option>
+              ))}
             </select>
+            <span className="small muted">{t("setAccount.languageHint")}</span>
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            {accessDirty && <span className="small muted">Unsaved changes</span>}
+            {accessDirty && <span className="small muted">{t("common.unsavedChanges")}</span>}
             <button
               className="btn btn--brand"
               disabled={!accessDirty || saveAccess.isPending}
               onClick={() => saveAccess.mutate()}
             >
-              {saveAccess.isPending ? "Saving…" : "Save settings"}
+              {saveAccess.isPending ? t("common.saving") : t("common.saveSettings")}
             </button>
           </div>
         </div>
@@ -187,9 +208,9 @@ export default function AccountPage() {
       {tab === "billing" && (
         <div style={{ display: "grid", gap: "1rem", maxWidth: 640 }}>
           <div className="card">
-            <div className="card__title">Contact Information</div>
+            <div className="card__title">{t("setAccount.contactInfo")}</div>
             <div className="field">
-              <label>Email</label>
+              <label>{t("setAccount.email")}</label>
               <input
                 className="input"
                 value={billing.email}
@@ -199,9 +220,9 @@ export default function AccountPage() {
           </div>
 
           <div className="card">
-            <div className="card__title">Address Information</div>
+            <div className="card__title">{t("setAccount.addressInfo")}</div>
             <div className="field">
-              <label>Address Line 1</label>
+              <label>{t("setAccount.addressLine1")}</label>
               <input
                 className="input"
                 value={billing.line1}
@@ -209,7 +230,7 @@ export default function AccountPage() {
               />
             </div>
             <div className="field">
-              <label>Address Line 2</label>
+              <label>{t("setAccount.addressLine2")}</label>
               <input
                 className="input"
                 value={billing.line2}
@@ -218,7 +239,7 @@ export default function AccountPage() {
             </div>
             <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
               <div className="field">
-                <label>City</label>
+                <label>{t("setAccount.city")}</label>
                 <input
                   className="input"
                   value={billing.city}
@@ -226,7 +247,7 @@ export default function AccountPage() {
                 />
               </div>
               <div className="field">
-                <label>State/Province</label>
+                <label>{t("setAccount.state")}</label>
                 <input
                   className="input"
                   value={billing.state}
@@ -234,7 +255,7 @@ export default function AccountPage() {
                 />
               </div>
               <div className="field">
-                <label>Postal Code</label>
+                <label>{t("setAccount.postalCode")}</label>
                 <input
                   className="input"
                   value={billing.postalCode}
@@ -242,7 +263,7 @@ export default function AccountPage() {
                 />
               </div>
               <div className="field">
-                <label>Country</label>
+                <label>{t("setAccount.country")}</label>
                 <input
                   className="input"
                   value={billing.country}
@@ -253,17 +274,17 @@ export default function AccountPage() {
           </div>
 
           <div className="card">
-            <div className="card__title">Business Legal Information</div>
+            <div className="card__title">{t("setAccount.legalInfo")}</div>
             <label className="row small" style={{ gap: ".5rem", alignItems: "center", marginBottom: ".7rem" }}>
               <input
                 type="checkbox"
                 checked={billing.isBusiness}
                 onChange={(e) => setBilling({ ...billing, isBusiness: e.target.checked })}
               />
-              Are you a business?
+              {t("setAccount.isBusiness")}
             </label>
             <div className="field">
-              <label>Legal Name</label>
+              <label>{t("setAccount.legalName")}</label>
               <input
                 className="input"
                 value={billing.legalName}
@@ -271,7 +292,7 @@ export default function AccountPage() {
               />
             </div>
             <div className="field">
-              <label>Tax ID</label>
+              <label>{t("setAccount.taxId")}</label>
               <input
                 className="input"
                 value={billing.taxId}
@@ -281,13 +302,13 @@ export default function AccountPage() {
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            {billingDirty && <span className="small muted">Unsaved changes</span>}
+            {billingDirty && <span className="small muted">{t("common.unsavedChanges")}</span>}
             <button
               className="btn btn--brand"
               disabled={!billingDirty || saveBilling.isPending}
               onClick={() => saveBilling.mutate()}
             >
-              {saveBilling.isPending ? "Saving…" : "Save settings"}
+              {saveBilling.isPending ? t("common.saving") : t("common.saveSettings")}
             </button>
           </div>
         </div>
@@ -296,7 +317,7 @@ export default function AccountPage() {
       {tab === "apiKey" && (
         <div style={{ display: "grid", gap: "1rem", maxWidth: 640 }}>
           <div className="card">
-            <div className="card__title">API Key</div>
+            <div className="card__title">{t("setAccount.tabApiKey")}</div>
             <div className="row" style={{ gap: ".6rem", flexWrap: "wrap" }}>
               <code
                 className="input"
@@ -305,42 +326,42 @@ export default function AccountPage() {
                 {revealed ? data.apiKey : "mb_live_sk_••••••••••••••••••••••••••••"}
               </code>
               <button className="btn btn--ghost" onClick={() => setRevealed(!revealed)}>
-                {revealed ? "Hide" : "Reveal"}
+                {revealed ? t("common.hide") : t("setAccount.reveal")}
               </button>
-              <CopyButton text={data.apiKey} toastLabel="API key copied" />
+              <CopyButton text={data.apiKey} toastLabel={t("setAccount.apiKeyCopied")} />
               <button
                 className="btn btn--ghost"
                 disabled={regenerate.isPending}
                 onClick={() => regenerate.mutate()}
               >
-                {regenerate.isPending ? "Regenerating…" : "Regenerate"}
+                {regenerate.isPending ? t("setAccount.regenerating") : t("setAccount.regenerate")}
               </button>
             </div>
             <p className="small muted" style={{ marginTop: ".7rem" }}>
-              Use this key to authenticate requests against the Megaboa API from your own services.
+              {t("setAccount.apiKeyHelp")}
             </p>
           </div>
 
           <div className="card">
-            <div className="card__title">Business ID</div>
+            <div className="card__title">{t("setAccount.businessId")}</div>
             <div className="row" style={{ gap: ".6rem", flexWrap: "wrap" }}>
               <code className="input" style={{ flex: 1, minWidth: 260, fontFamily: "monospace" }}>
                 {business?.id ?? "—"}
               </code>
-              <CopyButton text={business?.id ?? ""} toastLabel="Business ID copied" />
+              <CopyButton text={business?.id ?? ""} toastLabel={t("setAccount.businessIdCopied")} />
             </div>
           </div>
 
           <div className="card">
-            <div className="card__title">API Documentation</div>
+            <div className="card__title">{t("setAccount.apiDoc")}</div>
             <p className="small muted" style={{ marginBottom: ".7rem" }}>
-              Explore our API documentation to integrate your account with external services.
+              {t("setAccount.apiDocHelp")}
             </p>
             <button
               className="btn btn--ghost"
-              onClick={() => toast("API documentation opens in the real app.")}
+              onClick={() => toast(t("setAccount.apiDocToast"))}
             >
-              Go to API Doc.
+              {t("setAccount.apiDocButton")}
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   apiDeleteReply,
   apiGenerateAiReply,
@@ -14,6 +15,7 @@ import type { Review, ReviewSource } from "../types";
 type Tab = "all" | "unreplied";
 
 export default function ReviewsPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -40,7 +42,7 @@ export default function ReviewsPage() {
       invalidate(list);
       setReplyFor(null);
       setReplyText("");
-      toast("Reply published ✓");
+      toast(t("reviews.replyPublished"));
     },
     onError: (e) => toast(e.message),
   });
@@ -49,7 +51,7 @@ export default function ReviewsPage() {
     mutationFn: (id: string) => apiDeleteReply(id),
     onSuccess: (list) => {
       invalidate(list);
-      toast("Reply deleted");
+      toast(t("reviews.replyDeleted"));
     },
   });
 
@@ -57,7 +59,7 @@ export default function ReviewsPage() {
     mutationFn: (id: string) => apiToggleWidgetVisibility(id),
     onSuccess: (list) => {
       invalidate(list);
-      toast("Widget visibility updated");
+      toast(t("reviews.widgetUpdated"));
     },
   });
 
@@ -95,20 +97,20 @@ export default function ReviewsPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Reviews</h1>
-          <p className="muted">Manage customer reviews across all connected platforms.</p>
+          <h1 style={{ fontSize: 26 }}>{t("reviews.title")}</h1>
+          <p className="muted">{t("reviews.subtitle")}</p>
         </div>
-        <button className="btn btn--brand" onClick={() => toast("Review requests — Phase 2")}>
-          + Send a review request
+        <button className="btn btn--brand" onClick={() => toast(t("reviews.sendRequestToast"))}>
+          {t("reviews.sendRequest")}
         </button>
       </div>
 
       <div className="tabs">
         <button className={`tabs__tab ${tab === "all" ? "is-active" : ""}`} onClick={() => setTab("all")}>
-          All <span className="badge" style={{ marginLeft: 4 }}>{counts.all}</span>
+          {t("reviews.tabAll")} <span className="badge" style={{ marginLeft: 4 }}>{counts.all}</span>
         </button>
         <button className={`tabs__tab ${tab === "unreplied" ? "is-active" : ""}`} onClick={() => setTab("unreplied")}>
-          Not replied <span className="badge" style={{ marginLeft: 4 }}>{counts.unreplied}</span>
+          {t("reviews.tabUnreplied")} <span className="badge" style={{ marginLeft: 4 }}>{counts.unreplied}</span>
         </button>
       </div>
 
@@ -117,21 +119,21 @@ export default function ReviewsPage() {
         <input
           className="input"
           style={{ width: 220, height: "2rem" }}
-          placeholder="Search reviewer name…"
+          placeholder={t("reviews.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <select className="select" style={{ width: 170, height: "2rem" }} value={source} onChange={(e) => setSource(e.target.value as ReviewSource | "all")}>
-          <option value="all">All sources</option>
+          <option value="all">{t("reviews.allSources")}</option>
           <option value="Google">Google</option>
           <option value="Facebook">Facebook</option>
-          <option value="Private Feedback">Private Feedback</option>
+          <option value="Private Feedback">{t("reviews.sourcePrivateFeedback")}</option>
         </select>
         <select className="select" style={{ width: 150, height: "2rem" }} value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
-          <option value={1}>Any rating</option>
-          <option value={3}>3★ and up</option>
-          <option value={4}>4★ and up</option>
-          <option value={5}>5★ only</option>
+          <option value={1}>{t("reviews.anyRating")}</option>
+          <option value={3}>{t("reviews.rating3Up")}</option>
+          <option value={4}>{t("reviews.rating4Up")}</option>
+          <option value={5}>{t("reviews.rating5Only")}</option>
         </select>
         {(search || source !== "all" || minRating > 1) && (
           <button
@@ -142,17 +144,17 @@ export default function ReviewsPage() {
               setMinRating(1);
             }}
           >
-            Clear filters
+            {t("reviews.clearFilters")}
           </button>
         )}
       </div>
 
       {isLoading ? (
-        <Spinner label="Loading reviews…" />
+        <Spinner label={t("reviews.loading")} />
       ) : visible.length === 0 ? (
         <div className="card rev__empty">
-          <b>No reviews match your filters</b>
-          <span className="muted small">Try clearing the filters, or connect more review sites in Settings → Integrations.</span>
+          <b>{t("reviews.noMatches")}</b>
+          <span className="muted small">{t("reviews.noMatchesDesc")}</span>
         </div>
       ) : (
         <div className="rev__list">
@@ -167,9 +169,9 @@ export default function ReviewsPage() {
                       <span className={`badge ${r.source === "Google" ? "badge--blue" : r.source === "Private Feedback" ? "badge--red" : ""}`}>
                         {r.source}
                       </span>
-                      {r.replied && <span className="badge badge--green">Replied</span>}
-                      {!r.replied && r.source !== "Private Feedback" && <span className="badge">Not replied</span>}
-                      {r.hiddenFromWidgets && <span className="badge badge--brand">Hidden from widgets</span>}
+                      {r.replied && <span className="badge badge--green">{t("reviews.replied")}</span>}
+                      {!r.replied && r.source !== "Private Feedback" && <span className="badge">{t("reviews.notReplied")}</span>}
+                      {r.hiddenFromWidgets && <span className="badge badge--brand">{t("reviews.hiddenFromWidgets")}</span>}
                       {r.employee && <span className="badge">👤 {r.employee}</span>}
                     </div>
                     <span className="muted small">{new Date(r.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
@@ -184,7 +186,7 @@ export default function ReviewsPage() {
 
                   {r.replied && r.reply && replyFor !== r.id && (
                     <div className="rev__reply">
-                      <span className="small muted">Your reply{r.source === "Private Feedback" ? " (sent by email)" : ""}:</span>
+                      <span className="small muted">{r.source === "Private Feedback" ? t("reviews.yourReplyEmail") : t("reviews.yourReply")}:</span>
                       <p className="small">{r.reply}</p>
                     </div>
                   )}
@@ -196,7 +198,7 @@ export default function ReviewsPage() {
                         rows={3}
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
-                        placeholder={`Reply to ${r.reviewerName} on ${r.source}…`}
+                        placeholder={t("reviews.replyPlaceholder", { name: r.reviewerName, source: r.source })}
                         autoFocus
                       />
                       <div className="row" style={{ marginTop: "0.5rem" }}>
@@ -205,10 +207,14 @@ export default function ReviewsPage() {
                           disabled={replyText.trim().length === 0 || replyMutation.isPending}
                           onClick={() => replyMutation.mutate({ id: r.id, text: replyText.trim() })}
                         >
-                          {replyMutation.isPending ? "Publishing…" : r.source === "Private Feedback" ? "Send email" : "Publish reply"}
+                          {replyMutation.isPending
+                            ? t("reviews.publishing")
+                            : r.source === "Private Feedback"
+                              ? t("reviews.sendEmail")
+                              : t("reviews.publishReply")}
                         </button>
                         <button className="btn btn--ghost btn--sm" onClick={() => { setReplyFor(null); setReplyText(""); }}>
-                          Cancel
+                          {t("common.cancel")}
                         </button>
                       </div>
                     </div>
@@ -221,7 +227,7 @@ export default function ReviewsPage() {
                         disabled={generatingFor === r.id}
                         onClick={() => generateAiReply(r)}
                       >
-                        {generatingFor === r.id ? "✦ Generating…" : "✦ Generate AI reply"}
+                        {generatingFor === r.id ? t("reviews.generating") : t("reviews.generateAiReply")}
                       </button>
                     )}
                     {!r.replied && replyFor !== r.id && (
@@ -232,16 +238,16 @@ export default function ReviewsPage() {
                           setReplyText("");
                         }}
                       >
-                        Reply manually
+                        {t("reviews.replyManually")}
                       </button>
                     )}
                     {r.replied && (
                       <button className="btn btn--ghost btn--sm" onClick={() => deleteReplyMutation.mutate(r.id)}>
-                        Delete reply
+                        {t("reviews.deleteReply")}
                       </button>
                     )}
                     <button className="btn btn--ghost btn--sm" onClick={() => widgetMutation.mutate(r.id)}>
-                      {r.hiddenFromWidgets ? "Show in widgets" : "Hide from widgets"}
+                      {r.hiddenFromWidgets ? t("reviews.showInWidgets") : t("reviews.hideInWidgets")}
                     </button>
                     <button
                       className="btn btn--ghost btn--sm"
@@ -257,7 +263,7 @@ export default function ReviewsPage() {
                         })
                       }
                     >
-                      Share
+                      {t("reviews.share")}
                     </button>
                   </div>
                 </div>

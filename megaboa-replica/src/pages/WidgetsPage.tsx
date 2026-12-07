@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetReviews } from "../lib/coreApi";
 import {
   apiGetWidgetSettings,
@@ -9,16 +10,17 @@ import {
 import type { WidgetSettings, WidgetType } from "../types";
 import { Spinner, Stars, useToast } from "../components/ui";
 
-const TYPES: { id: WidgetType; label: string; desc: string }[] = [
-  { id: "carousel", label: "Carousel", desc: "Sliding review cards" },
-  { id: "grid", label: "Grid", desc: "Fixed grid of reviews" },
-  { id: "popup", label: "Pop-up", desc: "Floating review toast" },
-  { id: "badge", label: "Badge", desc: "Compact rating pill" },
+const TYPES: { id: WidgetType; labelKey: string; descKey: string }[] = [
+  { id: "carousel", labelKey: "typeCarousel", descKey: "typeCarouselDesc" },
+  { id: "grid", labelKey: "typeGrid", descKey: "typeGridDesc" },
+  { id: "popup", labelKey: "typePopup", descKey: "typePopupDesc" },
+  { id: "badge", labelKey: "typeBadge", descKey: "typeBadgeDesc" },
 ];
 
 const SOURCES = ["Google", "Facebook"];
 
 export default function WidgetsPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data: settings, isLoading } = useQuery({ queryKey: ["widget"], queryFn: apiGetWidgetSettings });
@@ -33,7 +35,7 @@ export default function WidgetsPage() {
     mutationFn: apiSaveWidgetSettings,
     onSuccess: (saved) => {
       queryClient.setQueryData(["widget"], saved);
-      toast("Widget settings saved ✓");
+      toast(t("widgets.toastSaved"));
     },
   });
 
@@ -50,7 +52,7 @@ export default function WidgetsPage() {
       .slice(0, 4);
   }, [reviews, draft]);
 
-  if (isLoading || !draft) return <Spinner label="Loading widgets…" />;
+  if (isLoading || !draft) return <Spinner label={t("widgets.loading")} />;
 
   const embed = widgetEmbedCode(draft);
 
@@ -62,11 +64,11 @@ export default function WidgetsPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Widgets</h1>
-          <p className="muted">Show your best reviews anywhere on your website — four display types, fully filterable.</p>
+          <h1 style={{ fontSize: 26 }}>{t("widgets.title")}</h1>
+          <p className="muted">{t("widgets.subtitle")}</p>
         </div>
         <button className="btn btn--brand" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate(draft)}>
-          {saveMutation.isPending ? "Saving…" : "Save settings"}
+          {saveMutation.isPending ? t("common.saving") : t("common.saveSettings")}
         </button>
       </div>
 
@@ -74,25 +76,25 @@ export default function WidgetsPage() {
         {/* settings */}
         <div>
           <div className="card">
-            <div className="card__title">Display type</div>
+            <div className="card__title">{t("widgets.displayType")}</div>
             <div className="wd__types">
-              {TYPES.map((t) => (
+              {TYPES.map((ty) => (
                 <button
-                  key={t.id}
-                  className={`wd__type ${draft.type === t.id ? "is-on" : ""}`}
-                  onClick={() => update("type", t.id)}
+                  key={ty.id}
+                  className={`wd__type ${draft.type === ty.id ? "is-on" : ""}`}
+                  onClick={() => update("type", ty.id)}
                 >
-                  <b>{t.label}</b>
-                  <span className="small muted">{t.desc}</span>
+                  <b>{t(`widgets.${ty.labelKey}`)}</b>
+                  <span className="small muted">{t(`widgets.${ty.descKey}`)}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="card" style={{ marginTop: "1rem" }}>
-            <div className="card__title">Widget filters</div>
+            <div className="card__title">{t("widgets.filtersTitle")}</div>
             <div className="field" style={{ marginBottom: "0.8rem" }}>
-              <label>Review sources</label>
+              <label>{t("widgets.labelSources")}</label>
               <div className="row" style={{ gap: "0.5rem" }}>
                 {SOURCES.map((s) => {
                   const on = draft.sources.includes(s);
@@ -115,67 +117,67 @@ export default function WidgetsPage() {
 
             <div className="row" style={{ gap: "0.8rem", marginBottom: "0.8rem" }}>
               <div className="field" style={{ flex: 1 }}>
-                <label>Minimum rating</label>
+                <label>{t("widgets.labelMinRating")}</label>
                 <select className="select" value={draft.minRating} onChange={(e) => update("minRating", Number(e.target.value))}>
-                  <option value={1}>All ratings</option>
-                  <option value={3}>3★ and up</option>
-                  <option value={4}>4★ and up</option>
-                  <option value={5}>5★ only</option>
+                  <option value={1}>{t("widgets.optAllRatings")}</option>
+                  <option value={3}>{t("widgets.opt3")}</option>
+                  <option value={4}>{t("widgets.opt4")}</option>
+                  <option value={5}>{t("widgets.opt5")}</option>
                 </select>
               </div>
               <div className="field" style={{ flex: 1 }}>
-                <label>Review type</label>
+                <label>{t("widgets.labelReviewType")}</label>
                 <select className="select" value={draft.reviewType} onChange={(e) => update("reviewType", e.target.value as WidgetSettings["reviewType"])}>
-                  <option>All</option>
-                  <option>Public</option>
-                  <option>Video Testimonials</option>
+                  <option value="All">{t("widgets.reviewAll")}</option>
+                  <option value="Public">{t("widgets.reviewPublic")}</option>
+                  <option value="Video Testimonials">{t("widgets.reviewVideo")}</option>
                 </select>
               </div>
             </div>
 
             <label className="row row--between lk__toggle" style={{ marginBottom: "0.5rem" }}>
-              <span className="small" style={{ fontWeight: 600 }}>“Leave a Review” button (links to your review link)</span>
+              <span className="small" style={{ fontWeight: 600 }}>{t("widgets.toggleLeaveReview")}</span>
               <input type="checkbox" checked={draft.showLeaveReview} onChange={(e) => update("showLeaveReview", e.target.checked)} />
             </label>
             <label className="row row--between lk__toggle">
-              <span className="small" style={{ fontWeight: 600 }}>Disable branding</span>
+              <span className="small" style={{ fontWeight: 600 }}>{t("widgets.toggleDisableBranding")}</span>
               <input type="checkbox" checked={draft.disableBranding} onChange={(e) => update("disableBranding", e.target.checked)} />
             </label>
           </div>
 
           <div className="card" style={{ marginTop: "1rem" }}>
             <div className="row row--between">
-              <div className="card__title" style={{ margin: 0 }}>Embed code</div>
+              <div className="card__title" style={{ margin: 0 }}>{t("widgets.embedTitle")}</div>
               <button
                 className="btn btn--soft btn--sm"
                 onClick={() => {
                   navigator.clipboard?.writeText(embed);
                   setCopied(true);
-                  toast("Embed code copied");
+                  toast(t("widgets.toastEmbedCopied"));
                   setTimeout(() => setCopied(false), 2000);
                 }}
               >
-                {copied ? "Copied ✓" : "Copy"}
+                {copied ? t("widgets.copied") : t("common.copy")}
               </button>
             </div>
             <pre className="wd__code">{embed}</pre>
-            <p className="muted small">Copy and paste into your website's HTML.</p>
+            <p className="muted small">{t("widgets.embedHint")}</p>
           </div>
         </div>
 
         {/* preview */}
         <div className="card" style={{ alignSelf: "start", position: "sticky", top: "74px" }}>
-          <div className="card__title">Live preview · {draft.type}</div>
+          <div className="card__title">{t("widgets.livePreviewType", { type: draft.type })}</div>
           <div className="wd__preview">
             {previewReviews.length === 0 ? (
-              <p className="muted small">No reviews match these filters — loosen the rating or sources.</p>
+              <p className="muted small">{t("widgets.noReviews")}</p>
             ) : draft.type === "carousel" && (
               <div className="wd__carousel">
                 {previewReviews.slice(0, 2).map((r) => (
                   <div key={r.id} className="wd__card">
                     <Stars rating={r.rating} max={r.maxRating} />
                     <p className="small">“{r.text.slice(0, 90)}…”</p>
-                    <span className="muted small">— {r.reviewerName} on {r.source}</span>
+                    <span className="muted small">{t("widgets.attributionOn", { name: r.reviewerName, source: r.source })}</span>
                   </div>
                 ))}
               </div>
@@ -187,7 +189,7 @@ export default function WidgetsPage() {
                   <div key={r.id} className="wd__card">
                     <Stars rating={r.rating} max={r.maxRating} />
                     <p className="small">“{r.text.slice(0, 70)}…”</p>
-                    <span className="muted small">— {r.reviewerName}</span>
+                    <span className="muted small">{t("widgets.attribution", { name: r.reviewerName })}</span>
                   </div>
                 ))}
               </div>
@@ -197,7 +199,7 @@ export default function WidgetsPage() {
               <div className="wd__popup">
                 <div className="wd__popupIcon">⭐</div>
                 <div>
-                  <b className="small">{r0(previewReviews)?.reviewerName} just left a review</b>
+                  <b className="small">{t("widgets.popupReview", { name: r0(previewReviews)?.reviewerName ?? "" })}</b>
                   <div><Stars rating={r0(previewReviews)?.rating ?? 5} max={r0(previewReviews)?.maxRating ?? 5} /></div>
                   <span className="muted small">“{r0(previewReviews)?.text.slice(0, 60)}…”</span>
                 </div>
@@ -208,13 +210,13 @@ export default function WidgetsPage() {
               <div className="wd__badge">
                 <span style={{ fontSize: 18 }}>⭐</span>
                 <b>4.8</b>
-                <span className="muted small">on Google · {reviews.length} reviews</span>
+                <span className="muted small">{t("widgets.badgeLine", { n: reviews.length })}</span>
               </div>
             )}
 
             {draft.showLeaveReview && (
-              <button className="btn btn--brand btn--sm" style={{ alignSelf: "center" }} onClick={() => toast("Leaves a review via your Review Link")}>
-                Leave a Review
+              <button className="btn btn--brand btn--sm" style={{ alignSelf: "center" }} onClick={() => toast(t("widgets.toastLeaveReview"))}>
+                {t("widgets.leaveReviewBtn")}
               </button>
             )}
             {!draft.disableBranding && (

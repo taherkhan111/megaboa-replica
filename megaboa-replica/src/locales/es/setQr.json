@@ -1,0 +1,17 @@
+{
+  "loading": "Cargando el código QR…",
+  "downloadedToast": "Código QR descargado",
+  "title": "Código QR",
+  "desc": "Convierte cada visita a tu local en una reseña con un código escaneable.",
+  "qrHelp": "Muestra este código QR en tu ubicación para que los clientes dejen una reseña sin esfuerzo simplemente escaneándolo con la cámara de su teléfono.",
+  "qrAlt": "Código QR de reseñas",
+  "reviewLink": "Enlace de reseñas",
+  "kioskMode": "Modo quiosco",
+  "kioskToast": "Modo quiosco abierto en una pestaña nueva",
+  "downloadPng": "Descargar PNG",
+  "reviewLinkCopied": "Enlace de reseñas copiado",
+  "canvaTitle": "Plantilla de Canva",
+  "canvaHelp": "Usa nuestra plantilla de Canva para crear materiales de marketing personalizados con tu código QR. Personaliza fácilmente el diseño para que coincida con tu marca e imprímelo para promociones en tienda.",
+  "openCanva": "Abrir plantilla de Canva",
+  "canvaToast": "La plantilla de Canva se abre en Canva en la app real."
+}

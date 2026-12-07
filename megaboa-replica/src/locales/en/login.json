@@ -1,0 +1,18 @@
+{
+  "title": "Log In",
+  "email": "Email",
+  "password": "Password",
+  "submit": "Log In",
+  "forgot": "Forgot your password?",
+  "magic": "Send me a magic link instead",
+  "magicTitle": "Check your email",
+  "magicBody": "We sent a login link to {{email}}. The link signs you in instantly.",
+  "magicOpen": "Open login link (demo)",
+  "back": "Back to Log In",
+  "resetSent": "Password reset email sent (demo).",
+  "sendLink": "Send link →",
+  "withPassword": "{{title}} with password",
+  "emailFirst": "{{field}}: enter a valid email first",
+  "somethingWentWrong": "Something went wrong.",
+  "togglePassword": "Toggle password visibility"
+}

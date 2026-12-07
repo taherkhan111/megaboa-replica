@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   apiDeleteTeamMember,
   apiGetTeam,
@@ -29,6 +30,7 @@ const EMPTY_MEMBER: TeamMember = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function TeamPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const business = useActiveBusiness();
@@ -49,7 +51,7 @@ export default function TeamPage() {
     onSuccess: (next) => {
       queryClient.setQueryData(["settings", "team"], next);
       setEditor(null);
-      toast(editor?.mode === "add" ? "Team member added successfully" : "Team member updated successfully");
+      toast(editor?.mode === "add" ? t("setTeam.memberAdded") : t("setTeam.memberUpdated"));
     },
   });
 
@@ -59,22 +61,22 @@ export default function TeamPage() {
       queryClient.setQueryData(["settings", "team"], next);
       setConfirmDelete(null);
       setDeleteChecked(false);
-      toast("Team member deleted successfully");
+      toast(t("setTeam.memberDeleted"));
     },
   });
 
-  if (isLoading || !data) return <Spinner label="Loading team…" />;
+  if (isLoading || !data) return <Spinner label={t("setTeam.loading")} />;
 
   function submitEditor() {
     if (!editor) return;
     const m = editor.member;
-    if (m.fullName.trim().length < 2) return setFormError("Enter the team member's full name.");
-    if (!EMAIL_RE.test(m.email)) return setFormError("Enter a valid email address.");
+    if (m.fullName.trim().length < 2) return setFormError(t("setTeam.errFullName"));
+    if (!EMAIL_RE.test(m.email)) return setFormError(t("setTeam.errEmail"));
     if (m.role === "Staff" && m.locations.length === 0) {
-      return setFormError("At least one location must be selected for Staff role");
+      return setFormError(t("setTeam.errStaffLocation"));
     }
     const existing = data!.find((t) => t.email.toLowerCase() === m.email.toLowerCase() && t.id !== m.id);
-    if (editor.mode === "add" && existing) return setFormError("This email address is already on your team.");
+    if (editor.mode === "add" && existing) return setFormError(t("setTeam.errEmailTaken"));
     save.mutate({ ...m, id: m.id || `tm_${Date.now()}` });
   }
 
@@ -88,11 +90,11 @@ export default function TeamPage() {
   return (
     <div>
       <PageHead
-        title="Team"
-        description="Invite teammates and control which locations they can manage."
+        title={t("setTeam.title")}
+        description={t("setTeam.desc")}
         actions={
           <button className="btn btn--brand" onClick={() => setEditor({ mode: "add", member: EMPTY_MEMBER })}>
-            Add team member
+            {t("setTeam.addMember")}
           </button>
         }
       />
@@ -102,11 +104,11 @@ export default function TeamPage() {
           <table className="ct__table">
             <thead>
               <tr>
-                <th>Full Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Language</th>
-                <th>Locations</th>
+                <th>{t("setTeam.fullName")}</th>
+                <th>{t("common.email")}</th>
+                <th>{t("setTeam.role")}</th>
+                <th>{t("setTeam.language")}</th>
+                <th>{t("setTeam.locations")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -114,19 +116,21 @@ export default function TeamPage() {
               {data.map((member) => (
                 <tr key={member.id}>
                   <td>
-                    <b>{member.fullName || "No name"}</b>
+                    <b>{member.fullName || t("setTeam.noName")}</b>
                     {member.isYou && (
-                      <span className="badge badge--brand" style={{ marginLeft: 6 }}>You</span>
+                      <span className="badge badge--brand" style={{ marginLeft: 6 }}>{t("setTeam.you")}</span>
                     )}
                   </td>
                   <td className="small">{member.email}</td>
                   <td>
-                    <span className={`badge ${member.role === "Owner" ? "badge--green" : ""}`}>{member.role}</span>
+                    <span className={`badge ${member.role === "Owner" ? "badge--green" : ""}`}>
+                      {member.role === "Owner" ? t("setTeam.roleOwner") : t("setTeam.roleStaff")}
+                    </span>
                   </td>
                   <td className="small">{member.language}</td>
                   <td className="small muted">
                     {member.role === "Owner"
-                      ? "All locations"
+                      ? t("setTeam.allLocations")
                       : member.locations.length > 0
                         ? member.locations.join(", ")
                         : "—"}
@@ -138,7 +142,7 @@ export default function TeamPage() {
                           className="btn btn--ghost btn--sm"
                           onClick={() => setEditor({ mode: "edit", member: { ...member } })}
                         >
-                          Edit
+                          {t("common.edit")}
                         </button>{" "}
                         <button
                           className="btn btn--ghost btn--sm"
@@ -148,7 +152,7 @@ export default function TeamPage() {
                             setDeleteChecked(false);
                           }}
                         >
-                          Delete
+                          {t("common.delete")}
                         </button>
                       </>
                     )}
@@ -164,39 +168,39 @@ export default function TeamPage() {
       {editor && (
         <Overlay onClose={() => setEditor(null)}>
           <h2 style={{ fontSize: 19, marginTop: 0 }}>
-            {editor.mode === "add" ? "Add team member" : "Edit team member"}
+            {editor.mode === "add" ? t("setTeam.addMember") : t("setTeam.editMember")}
           </h2>
           <p className="small muted">
             {editor.mode === "add"
-              ? "Invite a new team member to collaborate on managing your business account."
-              : "Update the details and permissions of your team member."}
+              ? t("setTeam.addDesc")
+              : t("setTeam.editDesc")}
           </p>
 
           <div className="field" style={{ marginTop: ".8rem" }}>
-            <label>Full Name</label>
+            <label>{t("setTeam.fullName")}</label>
             <input
               className="input"
-              placeholder="Enter user's full name"
+              placeholder={t("setTeam.fullNamePlaceholder")}
               value={editor.member.fullName}
               onChange={(e) => setEditor({ ...editor, member: { ...editor.member, fullName: e.target.value } })}
             />
           </div>
 
           <div className="field">
-            <label>Email</label>
+            <label>{t("common.email")}</label>
             <input
               className="input"
-              placeholder="Enter user's email"
+              placeholder={t("setTeam.emailPlaceholder")}
               value={editor.member.email}
               disabled={editor.mode === "edit"}
               onChange={(e) => setEditor({ ...editor, member: { ...editor.member, email: e.target.value } })}
             />
-            {editor.mode === "edit" && <span className="small muted">Email address cannot be modified</span>}
+            {editor.mode === "edit" && <span className="small muted">{t("setTeam.emailFixed")}</span>}
           </div>
 
           <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
             <div className="field">
-              <label>Role</label>
+              <label>{t("setTeam.role")}</label>
               <select
                 className="select"
                 value={editor.member.role}
@@ -207,20 +211,20 @@ export default function TeamPage() {
                   })
                 }
               >
-                <option value="Staff">Staff</option>
-                <option value="Owner">Owner</option>
+                <option value="Staff">{t("setTeam.roleStaff")}</option>
+                <option value="Owner">{t("setTeam.roleOwner")}</option>
               </select>
               <span
                 className="small muted"
                 dangerouslySetInnerHTML={{
                   __html:
-                    "Owner: Full access to all features, settings, and locations.<br>Staff: Access limited to assigned locations; company settings excluded",
+                    `${t("setTeam.roleHintOwner")}<br>${t("setTeam.roleHintStaff")}`,
                 }}
               />
             </div>
 
             <div className="field">
-              <label>Language</label>
+              <label>{t("setTeam.language")}</label>
               <select
                 className="select"
                 value={editor.member.language}
@@ -233,18 +237,17 @@ export default function TeamPage() {
                 <option>Italian</option>
               </select>
               <span className="small muted">
-                The selected language will be used for notification emails sent to this user and for the
-                application interface
+                {t("setTeam.languageHint")}
               </span>
             </div>
           </div>
 
           {editor.member.role === "Staff" && (
             <div className="field">
-              <label>Select locations</label>
+              <label>{t("setTeam.selectLocations")}</label>
               <div style={{ display: "grid", gap: ".35rem" }}>
                 {(business?.locations ?? []).length === 0 && (
-                  <span className="small muted">No locations available</span>
+                  <span className="small muted">{t("setTeam.noLocations")}</span>
                 )}
                 {(business?.locations ?? []).map((loc) => (
                   <label key={loc} className="row small" style={{ gap: ".5rem", alignItems: "center" }}>
@@ -263,8 +266,8 @@ export default function TeamPage() {
           )}
 
           <Toggle
-            label="Send welcome email"
-            description="An email will be sent to the new team member with instructions to set up their account"
+            label={t("setTeam.welcomeEmail")}
+            description={t("setTeam.welcomeEmailDesc")}
             checked={editor.member.welcomeEmail}
             onChange={(v) => setEditor({ ...editor, member: { ...editor.member, welcomeEmail: v } })}
           />
@@ -274,13 +277,13 @@ export default function TeamPage() {
           )}
 
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setEditor(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setEditor(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={save.isPending}
               onClick={submitEditor}
             >
-              {save.isPending ? "Saving…" : editor.mode === "add" ? "Add team member" : "Save changes"}
+              {save.isPending ? t("common.saving") : editor.mode === "add" ? t("setTeam.addMember") : t("setTeam.saveChanges")}
             </button>
           </div>
         </Overlay>
@@ -289,10 +292,9 @@ export default function TeamPage() {
       {/* Delete confirm */}
       {confirmDelete && (
         <Overlay onClose={() => setConfirmDelete(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Delete Team Member</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setTeam.deleteTitle")}</h2>
           <p className="small muted">
-            Are you sure you want to delete this team member <strong>{confirmDelete.fullName}</strong>? This
-            action cannot be undone.
+            {t("setTeam.deleteMsgPre")} <strong>{confirmDelete.fullName}</strong>{t("setTeam.deleteMsgPost")}
           </p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "center" }}>
             <input
@@ -300,17 +302,17 @@ export default function TeamPage() {
               checked={deleteChecked}
               onChange={(e) => setDeleteChecked(e.target.checked)}
             />
-            I confirm that I want to delete this team member.
+            {t("setTeam.confirmDelete")}
           </label>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".6rem" }}>
-            <button className="btn btn--ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setConfirmDelete(null)}>{t("common.cancel")}</button>
             <button
               className="btn"
               style={{ background: "var(--ds-danger)", color: "#fff" }}
               disabled={!deleteChecked || remove.isPending}
               onClick={() => remove.mutate(confirmDelete.id)}
             >
-              {remove.isPending ? "Deleting…" : "Delete"}
+              {remove.isPending ? t("setTeam.deleting") : t("common.delete")}
             </button>
           </div>
         </Overlay>

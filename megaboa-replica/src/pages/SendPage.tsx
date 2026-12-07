@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   apiCreateCampaign,
   apiDeleteCampaign,
@@ -17,7 +18,14 @@ import { businessName, businessSlug } from "../lib/scope";
 
 type Tab = "quick" | "campaigns";
 
+const UNIT_KEY: Record<string, string> = {
+  minutes: "send.unitMinutes",
+  hours: "send.unitHours",
+  days: "send.unitDays",
+};
+
 export default function SendPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("quick");
@@ -36,36 +44,48 @@ export default function SendPage() {
     onSuccess: (list) => {
       queryClient.setQueryData(["campaigns"], list);
       setDeleteId(null);
-      toast("Campaign deleted");
+      toast(t("send.campaignDeleted"));
     },
   });
 
   const noTemplates = (templates.data ?? []).length === 0;
   const noContacts = (contacts.data ?? []).length === 0;
 
+  const quickStatusText = (s: string) =>
+    s === "Delivered" ? t("send.statusDelivered") : s === "Scheduled" ? t("send.statusScheduled") : t("send.statusSent");
+
+  const campaignStatusText = (s: Campaign["status"]) =>
+    s === "Completed"
+      ? t("send.statusCompleted")
+      : s === "Scheduled"
+        ? t("send.statusScheduled")
+        : s === "Sending"
+          ? t("send.statusSending")
+          : t("send.statusDraft");
+
   return (
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Send</h1>
-          <p className="muted">Invite customers to review you — one-off quick requests or scheduled mass campaigns.</p>
+          <h1 style={{ fontSize: 26 }}>{t("send.title")}</h1>
+          <p className="muted">{t("send.desc")}</p>
         </div>
         <div className="row">
-          <button className="btn btn--ghost" onClick={() => (noTemplates ? toast("Create a template first → Templates") : setCampaignOpen(true))}>
-            + Mass campaign
+          <button className="btn btn--ghost" onClick={() => (noTemplates ? toast(t("send.needTemplate")) : setCampaignOpen(true))}>
+            {t("send.newCampaign")}
           </button>
-          <button className="btn btn--brand" onClick={() => (noContacts ? toast("Add contacts first → Contacts") : setQuickOpen(true))}>
-            + Quick request
+          <button className="btn btn--brand" onClick={() => (noContacts ? toast(t("send.needContacts")) : setQuickOpen(true))}>
+            {t("send.newQuick")}
           </button>
         </div>
       </div>
 
       <div className="tabs">
         <button className={`tabs__tab ${tab === "quick" ? "is-active" : ""}`} onClick={() => setTab("quick")}>
-          Quick Requests <span className="badge" style={{ marginLeft: 4 }}>{quick.data?.length ?? 0}</span>
+          {t("send.tabQuick")} <span className="badge" style={{ marginLeft: 4 }}>{quick.data?.length ?? 0}</span>
         </button>
         <button className={`tabs__tab ${tab === "campaigns" ? "is-active" : ""}`} onClick={() => setTab("campaigns")}>
-          Campaigns <span className="badge" style={{ marginLeft: 4 }}>{campaigns.data?.length ?? 0}</span>
+          {t("send.tabCampaigns")} <span className="badge" style={{ marginLeft: 4 }}>{campaigns.data?.length ?? 0}</span>
         </button>
       </div>
 
@@ -75,7 +95,7 @@ export default function SendPage() {
             <div className="card" style={{ padding: 0, overflow: "hidden" }}>
               <table className="ct__table">
                 <thead>
-                  <tr><th>Recipients</th><th>Template</th><th>Channel</th><th>Status</th><th>Date</th></tr>
+                  <tr><th>{t("send.colRecipients")}</th><th>{t("send.colTemplate")}</th><th>{t("send.colChannel")}</th><th>{t("common.status")}</th><th>{t("common.date")}</th></tr>
                 </thead>
                 <tbody>
                   {(quick.data ?? []).map((q) => (
@@ -83,7 +103,7 @@ export default function SendPage() {
                       <td><b>{q.recipientNames.join(", ")}</b></td>
                       <td>{q.templateName}</td>
                       <td><span className={`badge ${q.channel === "SMS" ? "badge--green" : q.channel === "Email" ? "badge--blue" : "badge--brand"}`}>{q.channel}</span></td>
-                      <td><span className={`badge ${q.status === "Delivered" ? "badge--green" : q.status === "Scheduled" ? "badge--blue" : ""}`}>{q.status}</span></td>
+                      <td><span className={`badge ${q.status === "Delivered" ? "badge--green" : q.status === "Scheduled" ? "badge--blue" : ""}`}>{quickStatusText(q.status)}</span></td>
                       <td className="muted small">{q.date}</td>
                     </tr>
                   ))}
@@ -92,7 +112,7 @@ export default function SendPage() {
             </div>
           )}
           <p className="muted small" style={{ marginTop: ".7rem" }}>
-            Quiet hours respected: requests sent 9PM–11AM are delivered at 11AM recipient time.
+            {t("send.quietHours")}
           </p>
         </div>
       )}
@@ -103,30 +123,30 @@ export default function SendPage() {
             <div className="card" style={{ padding: 0, overflow: "hidden" }}>
               <table className="ct__table">
                 <thead>
-                  <tr><th>Campaign</th><th>Channel</th><th>Status</th><th>Contacts</th><th>Delivered</th><th>Date</th><th></th></tr>
+                  <tr><th>{t("send.colCampaign")}</th><th>{t("send.colChannel")}</th><th>{t("common.status")}</th><th>{t("send.colContacts")}</th><th>{t("send.colDelivered")}</th><th>{t("common.date")}</th><th></th></tr>
                 </thead>
                 <tbody>
                   {(campaigns.data ?? []).map((c) => (
                     <tr key={c.id}>
                       <td>
                         <b>{c.name}</b>
-                        {c.drip && <span className="badge badge--brand" style={{ marginLeft: 6 }}>drip · every {c.drip.every} {c.drip.unit}</span>}
+                        {c.drip && <span className="badge badge--brand" style={{ marginLeft: 6 }}>{t("send.dripBadge", { n: c.drip.every, unit: t(UNIT_KEY[c.drip.unit]) })}</span>}
                         {deleteId === c.id && (
                           <div className="row" style={{ marginTop: ".4rem" }}>
-                            <span className="small muted">Delete?</span>
-                            <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(c.id)}>Yes</button>
-                            <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                            <span className="small muted">{t("send.deleteConfirm")}</span>
+                            <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(c.id)}>{t("common.yes")}</button>
+                            <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                           </div>
                         )}
                       </td>
                       <td><span className={`badge ${c.channel === "SMS" ? "badge--green" : "badge--blue"}`}>{c.channel}</span></td>
-                      <td><span className={`badge ${c.status === "Completed" ? "badge--green" : c.status === "Scheduled" ? "badge--blue" : ""}`}>{c.status}</span></td>
+                      <td><span className={`badge ${c.status === "Completed" ? "badge--green" : c.status === "Scheduled" ? "badge--blue" : ""}`}>{campaignStatusText(c.status)}</span></td>
                       <td>{c.contactCount}</td>
                       <td>{c.delivered} / {c.contactCount}</td>
                       <td className="muted small">{c.date}</td>
                       <td>
                         <div className="row" style={{ justifyContent: "flex-end" }}>
-                          <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(c.id)}>Delete</button>
+                          <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(c.id)}>{t("common.delete")}</button>
                         </div>
                       </td>
                     </tr>
@@ -146,7 +166,7 @@ export default function SendPage() {
           onSent={() => {
             setQuickOpen(false);
             queryClient.invalidateQueries({ queryKey: ["quickRequests"] });
-            toast("Quick request sent ✓");
+            toast(t("send.quickSent"));
           }}
         />
       )}
@@ -159,7 +179,7 @@ export default function SendPage() {
           onCreated={() => {
             setCampaignOpen(false);
             queryClient.invalidateQueries({ queryKey: ["campaigns"] });
-            toast("Campaign scheduled ✓");
+            toast(t("send.campaignScheduled"));
           }}
         />
       )}
@@ -190,6 +210,7 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
   onClose: () => void;
   onSent: () => void;
 }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [selected, setSelected] = useState<string[]>([]);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
@@ -209,11 +230,11 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
 
   return (
     <Overlay onClose={onClose}>
-      <h2 style={{ fontSize: 19 }}>New Quick Request</h2>
+      <h2 style={{ fontSize: 19 }}>{t("send.quickDialogTitle")}</h2>
       <div className="ct__form">
         <div className="field">
-          <label>Recipients ({selected.length} selected)</label>
-          <input className="input" placeholder="Search contacts…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <label>{t("send.recipientsSelected", { count: selected.length })}</label>
+          <input className="input" placeholder={t("send.searchContacts")} value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="picklist">
             {visible.map((c) => {
               const on = selected.includes(c.id);
@@ -232,7 +253,7 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
         </div>
 
         <div className="field">
-          <label>Template</label>
+          <label>{t("send.templateLabel")}</label>
           <select className="select" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.channel})</option>)}
           </select>
@@ -240,7 +261,7 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
 
         {template && (
           <div className="previewbox">
-            <span className="muted small"><b>Preview · {template.channel}</b></span>
+            <span className="muted small"><b>{t("send.previewLabel", { channel: template.channel })}</b></span>
             <span>{template.body
               .replace(/\{Name\}/g, "Alex")
               .replace(/\{Review Link\}/g, link?.shortUrl ?? `review.${businessSlug()}.co/r/${businessSlug()}`)
@@ -251,7 +272,7 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
       </div>
 
       <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-        <button className="btn btn--ghost" onClick={onClose}>Cancel</button>
+        <button className="btn btn--ghost" onClick={onClose}>{t("common.cancel")}</button>
         <button
           className="btn btn--brand"
           disabled={selected.length === 0 || !template || mutation.isPending}
@@ -266,7 +287,7 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
             })
           }
         >
-          {mutation.isPending ? "Sending…" : `Send to ${selected.length} contact${selected.length === 1 ? "" : "s"}`}
+          {mutation.isPending ? t("send.sending") : t("send.sendToCount", { count: selected.length })}
         </button>
       </div>
     </Overlay>
@@ -275,7 +296,7 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
 
 /* ---------------- new campaign stepper ---------------- */
 
-const STEP_NAMES = ["Name & channel", "Contact list", "Template", "Schedule", "Preview"] as const;
+const STEP_NAMES = ["stepNameChannel", "stepContactList", "stepTemplate", "stepSchedule", "stepPreview"] as const;
 
 function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
   contacts: Contact[];
@@ -283,6 +304,7 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<Channel>("SMS");
@@ -321,12 +343,12 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
 
   return (
     <Overlay onClose={onClose}>
-      <h2 style={{ fontSize: 19 }}>New Mass Campaign</h2>
+      <h2 style={{ fontSize: 19 }}>{t("send.campaignDialogTitle")}</h2>
 
       <div className="stepbar">
         {STEP_NAMES.map((s, i) => (
           <div key={s} className={`stepbar__i ${i === step ? "is-active" : ""} ${i < step ? "is-done" : ""}`}>
-            {i + 1}. {s}
+            {i + 1}. {t(`send.${s}`)}
           </div>
         ))}
       </div>
@@ -335,11 +357,11 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
         {step === 0 && (
           <>
             <div className="field">
-              <label>Campaign name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. December Regulars" autoFocus />
+              <label>{t("send.campaignName")}</label>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("send.campaignNamePlaceholder")} autoFocus />
             </div>
             <div className="field">
-              <label>Channel</label>
+              <label>{t("send.channelLabel")}</label>
               <div className="row wrap" style={{ gap: ".4rem" }}>
                 {(["SMS", "Email", "WhatsApp", "Telegram"] as Channel[]).map((c) => (
                   <button key={c} type="button" className={`radio ${channel === c ? "is-on" : ""}`} onClick={() => setChannel(c)}>
@@ -353,11 +375,11 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
 
         {step === 1 && (
           <div className="field">
-            <label>Contact list</label>
+            <label>{t("send.contactListLabel")}</label>
             {([
-              ["not_contacted", "Not Contacted", "Customers who never received a request"],
-              ["all", "All Contacts", `Everyone in your book (${contacts.length})`],
-              ["contacted", "Contacted", "Customers already contacted at least once"],
+              ["not_contacted", t("send.listNotContacted"), t("send.listNotContactedDesc")],
+              ["all", t("send.listAll"), t("send.listAllDesc", { n: contacts.length })],
+              ["contacted", t("send.listContacted"), t("send.listContactedDesc")],
             ] as const).map(([value, label, desc]) => (
               <label key={value} className={`radio ${listType === value ? "is-on" : ""}`}>
                 <input type="radio" checked={listType === value} onChange={() => setListType(value)} />
@@ -369,7 +391,7 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
 
         {step === 2 && (
           <div className="field">
-            <label>Template</label>
+            <label>{t("send.templateLabel")}</label>
             <select className="select" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               {templates
                 .filter((t) => t.channel === channel)
@@ -377,7 +399,7 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
             </select>
             {templates.filter((t) => t.channel === channel).length === 0 && (
               <p className="small" style={{ color: "var(--ds-danger)" }}>
-                No {channel} template yet — create one in Templates (available: {templates.map((t) => t.channel).join(", ") || "none"}).
+                {t("send.noChannelTemplate", { channel, list: templates.map((tpl) => tpl.channel).join(", ") || t("send.noChannels") })}
               </p>
             )}
           </div>
@@ -386,32 +408,32 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
         {step === 3 && (
           <>
             <div className="field">
-              <label>Schedule date</label>
+              <label>{t("send.scheduleDate")}</label>
               <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <label className={`radio ${dripOn ? "is-on" : ""}`}>
               <input type="checkbox" checked={dripOn} onChange={(e) => setDripOn(e.target.checked)} />
-              <span><b>Drip mode</b> <span className="muted small">— spread sends gradually instead of all at once</span></span>
+              <span><b>{t("send.dripMode")}</b> <span className="muted small">{t("send.dripDesc")}</span></span>
             </label>
             {dripOn && (
               <div className="row wrap" style={{ gap: ".5rem", alignItems: "flex-end" }}>
                 <div className="field" style={{ width: 110 }}>
-                  <label>Send every</label>
+                  <label>{t("send.sendEvery")}</label>
                   <input className="input" type="number" min={1} value={dripEvery} onChange={(e) => setDripEvery(Math.max(1, Number(e.target.value)))} />
                 </div>
                 <div className="field" style={{ width: 130 }}>
-                  <label>Unit</label>
+                  <label>{t("send.unitLabel")}</label>
                   <select className="select" value={dripUnit} onChange={(e) => setDripUnit(e.target.value as typeof dripUnit)}>
-                    <option value="minutes">minutes</option>
-                    <option value="hours">hours</option>
-                    <option value="days">days</option>
+                    <option value="minutes">{t("send.unitMinutes")}</option>
+                    <option value="hours">{t("send.unitHours")}</option>
+                    <option value="days">{t("send.unitDays")}</option>
                   </select>
                 </div>
                 <div className="field" style={{ width: 140 }}>
-                  <label>Spread over (days)</label>
+                  <label>{t("send.spreadOver")}</label>
                   <input className="input" type="number" min={1} max={30} value={dripSpan} onChange={(e) => setDripSpan(Math.min(30, Math.max(1, Number(e.target.value))))} />
                 </div>
-                <p className="small muted">Max 30 days · minimum interval 15 minutes (demo limits mirror the real rules).</p>
+                <p className="small muted">{t("send.dripLimitsNote")}</p>
               </div>
             )}
           </>
@@ -420,22 +442,22 @@ function NewCampaignDialog({ contacts, templates, onClose, onCreated }: {
         {step === 4 && (
           <div className="previewbox">
             <span><b>{name}</b> <span className={`badge ${channel === "SMS" ? "badge--green" : "badge--blue"}`}>{channel}</span></span>
-            <span className="muted">List: <b>{listType === "all" ? "All Contacts" : listType === "not_contacted" ? "Not Contacted" : "Contacted"}</b> → {listCount} contacts</span>
-            <span className="muted">Template: <b>{templates.find((t) => t.id === templateId)?.name ?? "—"}</b></span>
-            <span className="muted">Sends start: <b>{date}</b>{dripOn ? ` · drip: every ${dripEvery} ${dripUnit} over ${dripSpan} days` : " · all at once"}</span>
+            <span className="muted">{t("send.listPrefix")} <b>{listType === "all" ? t("send.listAll") : listType === "not_contacted" ? t("send.listNotContacted") : t("send.listContacted")}</b> → {t("send.contactCount", { count: listCount })}</span>
+            <span className="muted">{t("send.templatePrefix")} <b>{templates.find((t) => t.id === templateId)?.name ?? "—"}</b></span>
+            <span className="muted">{t("send.sendsStartPrefix")} <b>{date}</b>{dripOn ? t("send.dripSummary", { n: dripEvery, unit: t(UNIT_KEY[dripUnit]), days: dripSpan }) : t("send.allAtOnce")}</span>
           </div>
         )}
       </div>
 
       <div className="row row--between" style={{ marginTop: "1.1rem" }}>
         <button className="btn btn--ghost" onClick={() => (step === 0 ? onClose() : setStep(step - 1))}>
-          {step === 0 ? "Cancel" : "← Back"}
+          {step === 0 ? t("common.cancel") : t("send.back")}
         </button>
         {step < 4 ? (
-          <button className="btn btn--brand" disabled={!canNext} onClick={() => setStep(step + 1)}>Next →</button>
+          <button className="btn btn--brand" disabled={!canNext} onClick={() => setStep(step + 1)}>{t("send.next")}</button>
         ) : (
           <button className="btn btn--brand" disabled={mutation.isPending} onClick={create}>
-            {mutation.isPending ? "Scheduling…" : "Schedule campaign →"}
+            {mutation.isPending ? t("send.scheduling") : t("send.scheduleCampaign")}
           </button>
         )}
       </div>

@@ -1,0 +1,21 @@
+{
+  "title": "Automatizar",
+  "desc": "Conecta Megaboa con las herramientas que ya utilizas.",
+  "yourKeys": "Tus claves",
+  "yourKeysDesc": "Usa tus claves para activar las automatizaciones.",
+  "viewKeys": "Ver claves",
+  "apiDocs": "Documentación de la API",
+  "apiDocsDesc": "Explora nuestra documentación de la API para integrar tu cuenta con servicios externos.",
+  "openApiDocs": "Abrir doc. de la API",
+  "apiDocsToast": "La documentación de la API se abre en la app real.",
+  "zapier": "Integración con Zapier",
+  "zapierDesc": "Usa nuestra aplicación AI Connector en Zapier para integrar tu cuenta con más de 7.000 aplicaciones.",
+  "goZapier": "Ir a Zapier",
+  "sheets": "Integración con Google Sheets",
+  "sheetsDesc": "Instala nuestra aplicación AI Connector para integrar tu cuenta con tus archivos de Google Sheets.",
+  "goIntegration": "Ir a la integración",
+  "sheetsToast": "La integración con Google Sheets se abre en la app real.",
+  "apiKey": "Clave API",
+  "apiKeyCopied": "Clave API copiada",
+  "businessId": "ID de negocio"
+}

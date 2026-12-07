@@ -1,0 +1,18 @@
+{
+  "title": "Iniciar sesión",
+  "email": "Correo electrónico",
+  "password": "Contraseña",
+  "submit": "Iniciar sesión",
+  "forgot": "¿Olvidaste tu contraseña?",
+  "magic": "Envíame un enlace mágico",
+  "magicTitle": "Revisa tu correo",
+  "magicBody": "Enviamos un enlace de acceso a {{email}}. El enlace te entra al instante.",
+  "magicOpen": "Abrir enlace de acceso (demo)",
+  "back": "Volver a iniciar sesión",
+  "resetSent": "Correo de restablecimiento enviado (demo).",
+  "sendLink": "Enviar enlace →",
+  "withPassword": "{{title}} con contraseña",
+  "emailFirst": "{{field}}: introduce un correo válido primero",
+  "somethingWentWrong": "Algo salió mal.",
+  "togglePassword": "Mostrar u ocultar la contraseña"
+}

@@ -10,27 +10,30 @@ import {
 import type { ChatMessage, Conversation } from "../types";
 import { Spinner, useToast } from "../components/ui";
 import { Overlay } from "./ContactsPage";
+import { useTranslation } from "react-i18next";
 
-const AI_NAME = "Megaboa AI";
 const MAX_IMAGES = 3;
 
 const STATE_LABEL: Record<string, string> = {
-  queued: `${AI_NAME} is getting ready...`,
-  is_thinking: `${AI_NAME} is thinking`,
-  generating: `${AI_NAME} is writing a response...`,
-  waiting_for_tool_approval: `${AI_NAME} is waiting for your approval...`,
-  running_tool: `${AI_NAME} is working on your request...`,
-  completed: `${AI_NAME} completed the request.`,
-  failed: `${AI_NAME} couldn't complete the request.`,
-  cancelled: `${AI_NAME} stopped the request.`,
-  interrupted: `${AI_NAME} was interrupted.`,
+  queued: "chat.stateQueued",
+  is_thinking: "chat.stateThinking",
+  generating: "chat.stateGenerating",
+  waiting_for_tool_approval: "chat.stateWaitingApproval",
+  running_tool: "chat.stateRunningTool",
+  completed: "chat.stateCompleted",
+  failed: "chat.stateFailed",
+  cancelled: "chat.stateCancelled",
+  interrupted: "chat.stateInterrupted",
 };
+
+const SUGGESTIONS = ["chat.suggestion1", "chat.suggestion2", "chat.suggestion3", "chat.suggestion4"] as const;
 
 const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 export default function ChatPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data: conversations = [], isLoading } = useQuery({
@@ -64,7 +67,7 @@ export default function ChatPage() {
       setList(list);
       setDeleteId(null);
       if (id) navigate("/chat", { replace: true });
-      toast("Conversation deleted");
+      toast(t("chat.convDeleted"));
     },
   });
 
@@ -90,7 +93,7 @@ export default function ChatPage() {
     const text = draft.trim();
     if (!text && attachments.length === 0) return;
     if (attachments.length > MAX_IMAGES) {
-      toast(`You can attach up to ${MAX_IMAGES} images to a message.`);
+      toast(t("chat.maxImages", { n: MAX_IMAGES }));
       return;
     }
 
@@ -111,7 +114,7 @@ export default function ChatPage() {
       convId = `cv_${Date.now()}`;
       const fresh: Conversation = {
         id: convId,
-        title: text.slice(0, 48) || "New chat",
+        title: text.slice(0, 48) || t("chat.newChat"),
         messages: [userMsg, assistantMsg],
         updatedAt: now,
       };
@@ -144,7 +147,7 @@ export default function ChatPage() {
           timers.current.push(t3);
         }
       } catch {
-        patch((m) => ({ ...m, runState: "failed", text: "Something went wrong — please try again." }));
+        patch((m) => ({ ...m, runState: "failed", text: t("chat.sendFailed") }));
       }
     }, 1100);
     timers.current.push(t1, t2);
@@ -158,7 +161,7 @@ export default function ChatPage() {
       tool: { ...m.tool!, status: "running" },
     }));
     const toolName = msg.tool.name;
-    const t = window.setTimeout(async () => {
+    const toolTimer = window.setTimeout(async () => {
       try {
         const plan = await planChatReply(msg.text || "");
         // matching proposal → run its side effect (share post, etc.)
@@ -170,7 +173,7 @@ export default function ChatPage() {
           await apiStartBulkReply(targets);
           queryClient.invalidateQueries({ queryKey: ["bulkReply"] });
         }
-        const resultText = plan.tool?.resultText ?? "Done.";
+        const resultText = plan.tool?.resultText ?? t("chat.toolDone");
         patchMessage(id, msg.id, (m) => ({
           ...m,
           runState: "completed",
@@ -185,7 +188,7 @@ export default function ChatPage() {
         }));
       }
     }, 1400);
-    timers.current.push(t);
+    timers.current.push(toolTimer);
   }
 
   function denyTool(msg: ChatMessage) {
@@ -193,7 +196,7 @@ export default function ChatPage() {
     patchMessage(id, msg.id, (m) => ({
       ...m,
       runState: "cancelled",
-      text: `${AI_NAME} stopped the request.`,
+      text: t(STATE_LABEL.cancelled),
       tool: { ...m.tool!, status: "denied" },
     }));
   }
@@ -203,17 +206,17 @@ export default function ChatPage() {
     const picked: string[] = [];
     for (const file of Array.from(files)) {
       if (!file.type.startsWith("image/")) {
-        toast("You can only attach images here.");
+        toast(t("chat.imagesOnly"));
         continue;
       }
       if (attachments.length + picked.length >= MAX_IMAGES) {
-        toast(`You can attach up to ${MAX_IMAGES} images to a message.`);
+        toast(t("chat.maxImages", { n: MAX_IMAGES }));
         break;
       }
       try {
         picked.push(await readImage(file));
       } catch {
-        toast("The image couldn't be uploaded. Try again.");
+        toast(t("chat.imageUploadFailed"));
       }
     }
     setAttachments((a) => [...a, ...picked]);
@@ -225,17 +228,17 @@ export default function ChatPage() {
     [conversations],
   );
 
-  if (isLoading) return <Spinner label="Loading chat…" />;
+  if (isLoading) return <Spinner label={t("chat.loadingChat")} />;
 
   return (
     <div className="chat">
       <aside className="chat__side">
         <button className="btn btn--brand btn--block" onClick={() => navigate("/chat")}>
-          + New Chat
+          {t("chat.newChatBtn")}
         </button>
-        <div className="chat__recent">Recent</div>
+        <div className="chat__recent">{t("chat.recent")}</div>
         <div className="chat__list">
-          {recents.length === 0 && <p className="small muted" style={{ padding: ".5rem .2rem" }}>No conversations yet</p>}
+          {recents.length === 0 && <p className="small muted" style={{ padding: ".5rem .2rem" }}>{t("chat.noConversations")}</p>}
           {recents.map((c) => (
             <div key={c.id} className={`chat__item ${c.id === id ? "is-active" : ""}`}>
               <button className="chat__itemMain" onClick={() => navigate(`/chat/conversation/${c.id}`)}>
@@ -243,8 +246,8 @@ export default function ChatPage() {
                 <span className="small muted">{new Date(c.updatedAt).toLocaleDateString()}</span>
               </button>
               <span className="chat__itemActions">
-                <button title="Rename" onClick={() => setRenaming({ id: c.id, title: c.title })}>✎</button>
-                <button title="Delete" onClick={() => setDeleteId(c.id)}>🗑</button>
+                <button title={t("chat.renameAction")} onClick={() => setRenaming({ id: c.id, title: c.title })}>✎</button>
+                <button title={t("common.delete")} onClick={() => setDeleteId(c.id)}>🗑</button>
               </span>
             </div>
           ))}
@@ -257,9 +260,9 @@ export default function ChatPage() {
             <b>{active.title}</b>
             <span className="row" style={{ gap: ".4rem" }}>
               <button className="btn btn--ghost btn--sm" onClick={() => setRenaming({ id: active.id, title: active.title })}>
-                Rename
+                {t("chat.renameAction")}
               </button>
-              <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(active.id)}>Delete</button>
+              <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(active.id)}>{t("common.delete")}</button>
             </span>
           </header>
         )}
@@ -268,18 +271,18 @@ export default function ChatPage() {
           {!active && (
             <div className="chat__home">
               <div style={{ fontSize: 34 }}>✨</div>
-              <h1 style={{ fontSize: 24, margin: ".6rem 0 .3rem" }}>What can I help with?</h1>
-              <p className="muted small">Ask about your reviews, rankings, website or social presence.</p>
+              <h1 style={{ fontSize: 24, margin: ".6rem 0 .3rem" }}>{t("chat.homeTitle")}</h1>
+              <p className="muted small">{t("chat.homeSubtitle")}</p>
               <div className="row wrap" style={{ gap: ".5rem", justifyContent: "center", marginTop: "1rem" }}>
-                {["How many reviews do I have?", "Reply to my reviews", "Share my best review on social", "Write a blog article"].map((s) => (
-                  <button key={s} className="btn btn--soft btn--sm" onClick={() => { setDraft(s); }}>{s}</button>
+                {SUGGESTIONS.map((key) => (
+                  <button key={key} className="btn btn--soft btn--sm" onClick={() => { setDraft(t(key)); }}>{t(key)}</button>
                 ))}
               </div>
             </div>
           )}
           {active && active.messages.length === 0 && (
             <div className="chat__home">
-              <h1 style={{ fontSize: 22 }}>What can I help with?</h1>
+              <h1 style={{ fontSize: 22 }}>{t("chat.homeTitle")}</h1>
             </div>
           )}
           {active && active.messages.map((m) => (
@@ -304,11 +307,11 @@ export default function ChatPage() {
                           {m.runState === "is_thinking" || m.runState === "generating" || m.runState === "queued" || m.runState === "running_tool" ? (
                             <span className="chat__dots" />
                           ) : null}
-                          {STATE_LABEL[m.runState]}
+                          {t(STATE_LABEL[m.runState])}
                         </div>
                       )}
                       {m.runState === "completed" && m.tool && (
-                        <div className="chat__state chat__state--completed">✓ {STATE_LABEL.completed}</div>
+                        <div className="chat__state chat__state--completed">✓ {t(STATE_LABEL.completed)}</div>
                       )}
                     </div>
                   )}
@@ -324,7 +327,7 @@ export default function ChatPage() {
                     <span key={i} style={{ position: "relative", display: "inline-block" }}>
                       <img src={src} alt="" style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 8, display: "block" }} />
                       <button
-                        title="Remove image"
+                        title={t("chat.removeImageTitle")}
                         onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
                         style={{ position: "absolute", top: -6, right: -6, width: 20, height: 20, borderRadius: "50%", border: "none", background: "#1d1d1f", color: "#fff", cursor: "pointer", fontSize: 11, lineHeight: 1 }}
                       >
@@ -337,12 +340,12 @@ export default function ChatPage() {
               <div className="chat__inputRow">
                 <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: "none" }}
                   onChange={(e) => onFiles(e.target.files)} />
-                <button className="btn btn--ghost" title="Add an image" onClick={() => fileRef.current?.click()}>🖼</button>
+                <button className="btn btn--ghost" title={t("chat.addImageTitle")} onClick={() => fileRef.current?.click()}>🖼</button>
                 <textarea
                   className="textarea chat__textarea"
                   rows={1}
                   value={draft}
-                  placeholder={`Ask anything to ${AI_NAME}...`}
+                  placeholder={t("chat.composerPlaceholder")}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -352,7 +355,7 @@ export default function ChatPage() {
                   }}
                 />
                 <button className="btn btn--brand" disabled={!draft.trim() && attachments.length === 0} onClick={send}>
-                  Send
+                  {t("common.send")}
                 </button>
               </div>
             </footer>
@@ -360,26 +363,26 @@ export default function ChatPage() {
 
       {renaming && (
         <Overlay onClose={() => setRenaming(null)}>
-          <h2 style={{ fontSize: 19 }}>Update chat conversation</h2>
+          <h2 style={{ fontSize: 19 }}>{t("chat.renameConvTitle")}</h2>
           <p className="small muted" style={{ marginTop: "-.4rem" }}>
-            Here you can update the title of your chat conversation to keep your chats organized and easily identifiable.
+            {t("chat.renameConvDesc")}
           </p>
           <div className="ct__form">
             <div className="field">
-              <label>Title</label>
-              <input className="input" value={renaming.title} placeholder="Enter conversation title..."
+              <label>{t("chat.titleLabel")}</label>
+              <input className="input" value={renaming.title} placeholder={t("chat.convTitlePlaceholder")}
                 onChange={(e) => setRenaming({ ...renaming, title: e.target.value })} />
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", gap: ".5rem", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setRenaming(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setRenaming(null)}>{t("common.cancel")}</button>
             <button className="btn btn--brand" disabled={!renaming.title.trim()}
               onClick={() => {
                 patchConv(renaming.id, (c) => ({ ...c, title: renaming.title.trim() }));
                 setRenaming(null);
-                toast("Conversation renamed ✓");
+                toast(t("chat.convRenamed"));
               }}>
-              Save
+              {t("common.save")}
             </button>
           </div>
         </Overlay>
@@ -389,14 +392,14 @@ export default function ChatPage() {
         const conv = conversations.find((c) => c.id === deleteId);
         return (
           <Overlay onClose={() => setDeleteId(null)}>
-            <h2 style={{ fontSize: 19 }}>Delete Conversation</h2>
+            <h2 style={{ fontSize: 19 }}>{t("chat.deleteConvTitle")}</h2>
             <p className="small muted" style={{ marginTop: "-.4rem" }}>
-              Are you sure you want to permanently delete this conversation "{conv?.title}"? This action cannot be undone.
+              {t("chat.deleteConvDesc", { title: conv?.title ?? "" })}
             </p>
             <div className="row" style={{ justifyContent: "flex-end", gap: ".5rem", marginTop: "1rem" }}>
-              <button className="btn btn--ghost" onClick={() => setDeleteId(null)}>Cancel</button>
+              <button className="btn btn--ghost" onClick={() => setDeleteId(null)}>{t("common.cancel")}</button>
               <button className="btn btn--danger" onClick={() => deleteMutation.mutate(deleteId)} disabled={deleteMutation.isPending}>
-                {deleteMutation.isPending ? "Deleting…" : "Delete"}
+                {deleteMutation.isPending ? t("chat.deleting") : t("common.delete")}
               </button>
             </div>
           </Overlay>
@@ -446,6 +449,7 @@ export default function ChatPage() {
 }
 
 function ToolCard({ msg, onApprove, onDeny }: { msg: ChatMessage; onApprove: () => void; onDeny: () => void }) {
+  const { t } = useTranslation();
   const tool = msg.tool!;
   const waiting = tool.status === "waiting_approval";
   const running = tool.status === "running";
@@ -454,17 +458,17 @@ function ToolCard({ msg, onApprove, onDeny }: { msg: ChatMessage; onApprove: () 
       <div className="row row--between">
         <span className="chat__toolName">⚙ {tool.name}</span>
         <span className={`badge ${waiting ? "badge--blue" : running ? "" : tool.status === "denied" ? "badge--red" : "badge--green"}`}>
-          {waiting ? "Needs approval" : running ? "Running…" : tool.status === "denied" ? "Denied" : "Done"}
+          {waiting ? t("chat.toolNeedsApproval") : running ? t("chat.toolRunning") : tool.status === "denied" ? t("chat.toolDenied") : t("common.done")}
         </span>
       </div>
       <div className="chat__toolArgs">{JSON.stringify(tool.args, null, 2)}</div>
       {waiting && (
         <div className="row" style={{ gap: ".45rem" }}>
-          <button className="btn btn--brand btn--sm" onClick={onApprove}>Approve</button>
-          <button className="btn btn--ghost btn--sm" onClick={onDeny}>Deny</button>
+          <button className="btn btn--brand btn--sm" onClick={onApprove}>{t("chat.approve")}</button>
+          <button className="btn btn--ghost btn--sm" onClick={onDeny}>{t("chat.deny")}</button>
         </div>
       )}
-      {running && <span className="small muted">Working on your request…</span>}
+      {running && <span className="small muted">{t("chat.workingOnRequest")}</span>}
     </div>
   );
 }

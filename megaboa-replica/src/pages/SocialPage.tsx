@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   PLATFORM_SPECS,
   apiDeleteSocialPost,
@@ -15,11 +16,11 @@ import { activeBusiness, businessName, businessSlug, isDemoBusiness } from "../l
 
 type Tab = "create" | "posts";
 
-const POST_TYPES: { id: SocialPostType; icon: string; desc: string }[] = [
-  { id: "Post", icon: "📝", desc: "Single image + caption" },
-  { id: "Reel", icon: "🎬", desc: "Vertical short video" },
-  { id: "Story", icon: "📱", desc: "Full-screen, 24h" },
-  { id: "Carousel", icon: "🗂️", desc: "Multiple images" },
+const POST_TYPES: { id: SocialPostType; icon: string; descKey: string }[] = [
+  { id: "Post", icon: "📝", descKey: "postDescSingle" },
+  { id: "Reel", icon: "🎬", descKey: "postDescReel" },
+  { id: "Story", icon: "📱", descKey: "postDescStory" },
+  { id: "Carousel", icon: "🗂️", descKey: "postDescCarousel" },
 ];
 
 const PLATFORMS: { id: SocialPlatform; icon: string; color: string }[] = [
@@ -30,9 +31,10 @@ const PLATFORMS: { id: SocialPlatform; icon: string; color: string }[] = [
 
 const MEDIA = ["☕", "🥐", "🌇", "🍪", "🌿", "👨‍🍳"];
 
-const STEPS = ["Type", "Platforms", "Media", "Description", "Schedule"] as const;
+const STEPS = ["stepType", "stepPlatforms", "stepMedia", "stepDescription", "stepSchedule"] as const;
 
 export default function SocialPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -47,7 +49,7 @@ export default function SocialPage() {
     onSuccess: (list) => {
       queryClient.setQueryData(["socialPosts"], list);
       setDeleteId(null);
-      toast("Post deleted");
+      toast(t("social.toastPostDeleted"));
     },
   });
 
@@ -55,17 +57,17 @@ export default function SocialPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Social</h1>
-          <p className="muted">Publish to Facebook, Instagram and Google — one composer, per-platform rules built in.</p>
+          <h1 style={{ fontSize: 26 }}>{t("social.title")}</h1>
+          <p className="muted">{t("social.subtitle")}</p>
         </div>
       </div>
 
       <div className="tabs">
         <button className={`tabs__tab ${tab === "create" ? "is-active" : ""}`} onClick={() => setTab("create")}>
-          Create
+          {t("social.tabCreate")}
         </button>
         <button className={`tabs__tab ${tab === "posts" ? "is-active" : ""}`} onClick={() => setTab("posts")}>
-          Posts <span className="badge" style={{ marginLeft: 4 }}>{posts.length}</span>
+          {t("social.tabPosts")} <span className="badge" style={{ marginLeft: 4 }}>{posts.length}</span>
         </button>
       </div>
 
@@ -87,15 +89,15 @@ export default function SocialPage() {
             <Spinner />
           ) : posts.length === 0 ? (
             <div className="card" style={{ textAlign: "center", padding: "3rem 1rem" }}>
-              <b>No posts yet</b>
-              <p className="muted small">Drafts, scheduled and published posts will appear here.</p>
-              <button className="btn btn--brand btn--sm" onClick={() => setTab("create")}>Create your first post</button>
+              <b>{t("social.noPosts")}</b>
+              <p className="muted small">{t("social.noPostsDesc")}</p>
+              <button className="btn btn--brand btn--sm" onClick={() => setTab("create")}>{t("social.createFirst")}</button>
             </div>
           ) : (
             <div className="card" style={{ padding: 0, overflow: "hidden" }}>
               <table className="ct__table">
                 <thead>
-                  <tr><th>Post</th><th>Type</th><th>Platforms</th><th>Status</th><th>Date</th><th></th></tr>
+                  <tr><th>{t("social.thPost")}</th><th>{t("social.thType")}</th><th>{t("social.thPlatforms")}</th><th>{t("social.thStatus")}</th><th>{t("social.thDate")}</th><th></th></tr>
                 </thead>
                 <tbody>
                   {posts.map((p) => (
@@ -109,15 +111,15 @@ export default function SocialPage() {
                             </div>
                             {deleteId === p.id && (
                               <div className="row" style={{ marginTop: ".4rem" }}>
-                                <span className="small muted">Delete?</span>
-                                <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(p.id)}>Yes</button>
-                                <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                                <span className="small muted">{t("social.deleteConfirm")}</span>
+                                <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(p.id)}>{t("common.yes")}</button>
+                                <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                               </div>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td><span className="badge">{p.type}</span></td>
+                      <td><span className="badge">{t(`social.type${p.type}`)}</span></td>
                       <td>
                         <div className="row" style={{ gap: ".3rem" }}>
                           {p.platforms.map((pl) => (
@@ -129,14 +131,14 @@ export default function SocialPage() {
                       </td>
                       <td>
                         <span className={`badge ${p.status === "Published" ? "badge--green" : p.status === "Failed" ? "" : p.status === "Scheduled" ? "badge--blue" : ""}`}>
-                          {p.status}
+                          {t(`social.status${p.status}`)}
                         </span>
                         {p.error && <div className="small" style={{ color: "var(--ds-danger)", maxWidth: 220 }}>{p.error}</div>}
                       </td>
                       <td className="muted small">{p.date}</td>
                       <td>
                         <div className="row" style={{ justifyContent: "flex-end" }}>
-                          <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(p.id)}>Delete</button>
+                          <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(p.id)}>{t("common.delete")}</button>
                         </div>
                       </td>
                     </tr>
@@ -154,6 +156,7 @@ export default function SocialPage() {
 /* ---------------- composer (5-step wizard) ---------------- */
 
 function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?: { reviewer: string; comment: string; rating: number } }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const demo = isDemoBusiness();
@@ -176,7 +179,7 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
     onSuccess: (list) => {
       queryClient.setQueryData(["socialPosts"], list);
       const scheduled = schedule === "later";
-      toast(scheduled ? "Post scheduled ✓" : "Post published ✓");
+      toast(scheduled ? t("social.toastScheduled") : t("social.toastPublished"));
       onDone();
     },
   });
@@ -209,25 +212,25 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
       <div className="card">
         {sharedReview && (
           <div className="soc__shared">
-            <b className="small">Sharing review from {sharedReview.reviewer} ⭐{sharedReview.rating}</b>
-            <span className="small muted">Caption pre-filled — edit freely before publishing.</span>
+            <b className="small">{t("social.sharedFrom", { name: sharedReview.reviewer, rating: sharedReview.rating })}</b>
+            <span className="small muted">{t("social.sharedNote")}</span>
           </div>
         )}
         <div className="stepbar">
           {STEPS.map((s, i) => (
             <div key={s} className={`stepbar__i ${i === step ? "is-active" : ""} ${i < step ? "is-done" : ""}`}>
-              {i + 1}. {s}
+              {i + 1}. {t(`social.${s}`)}
             </div>
           ))}
         </div>
 
         {step === 0 && (
           <div className="soc__grid">
-            {POST_TYPES.map((t) => (
-              <button key={t.id} className={`soc__card ${type === t.id ? "is-on" : ""}`} onClick={() => setType(t.id)}>
-                <span style={{ fontSize: 24 }}>{t.icon}</span>
-                <b>{t.id}</b>
-                <span className="small muted">{t.desc}</span>
+            {POST_TYPES.map((pt) => (
+              <button key={pt.id} className={`soc__card ${type === pt.id ? "is-on" : ""}`} onClick={() => setType(pt.id)}>
+                <span style={{ fontSize: 24 }}>{pt.icon}</span>
+                <b>{t(`social.type${pt.id}`)}</b>
+                <span className="small muted">{t(`social.${pt.descKey}`)}</span>
               </button>
             ))}
           </div>
@@ -260,13 +263,13 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
                 ))}
               </div>
             )}
-            <p className="muted small">TikTok is available through the share flow (private/duet/stitch/disclosure options).</p>
+            <p className="muted small">{t("social.tikTokNote")}</p>
           </div>
         )}
 
         {step === 2 && (
           <div>
-            <div className="card__title" style={{ marginTop: 0 }}>Media</div>
+            <div className="card__title" style={{ marginTop: 0 }}>{t("social.mediaTitle")}</div>
             <div className="soc__media">
               {MEDIA.map((m) => (
                 <button key={m} className={`soc__mediaBtn ${media === m ? "is-on" : ""}`} onClick={() => setMedia(m)}>
@@ -275,12 +278,11 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
               ))}
             </div>
             <p className="muted small">
-              Drag & drop or pick a placeholder — in the real app this is the strict per-platform upload
-              (JPEG/PNG, aspect ratio checked per selected platform).
+              {t("social.mediaNote")}
             </p>
             <div className="soc__specs">
               {platforms.map((p) => (
-                <div key={p} className="small"><b>{p}:</b> needs {PLATFORM_SPECS[p].ratio}</div>
+                <div key={p} className="small"><b>{p}:</b> {t("social.needsRatio", { ratio: PLATFORM_SPECS[p].ratio })}</div>
               ))}
             </div>
           </div>
@@ -289,16 +291,16 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
         {step === 3 && (
           <div>
             <div className="field">
-              <label>Description</label>
+              <label>{t("social.labelDescription")}</label>
               <textarea
                 className="textarea"
                 rows={6}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Write your caption… use {{reviewerName}} and {{comment}} when sharing a review."
+                placeholder={t("social.captionPlaceholder")}
               />
               <div className={`wb__seoCounter ${description.length > 2200 ? "is-over" : ""}`}>
-                {description.length} characters — Facebook caps at 63,206, Instagram at 2,200
+                {t("social.captionCounter", { n: description.length })}
               </div>
             </div>
             <div className="row" style={{ gap: ".5rem" }}>
@@ -312,13 +314,13 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
                   )
                 }
               >
-                ✦ AI suggest
+                {t("social.aiSuggest")}
               </button>
               <button
                 className="btn btn--ghost btn--sm"
                 onClick={() => navigator.clipboard?.writeText(description)}
               >
-                Copy
+                {t("common.copy")}
               </button>
             </div>
           </div>
@@ -329,25 +331,25 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
             <div className="row" style={{ gap: ".6rem", marginBottom: ".9rem" }}>
               <label className={`radio ${schedule === "now" ? "is-on" : ""}`} style={{ flex: 1 }}>
                 <input type="radio" checked={schedule === "now"} onChange={() => setSchedule("now")} />
-                <span><b>Publish now</b></span>
+                <span><b>{t("social.publishNow")}</b></span>
               </label>
               <label className={`radio ${schedule === "later" ? "is-on" : ""}`} style={{ flex: 1 }}>
                 <input type="radio" checked={schedule === "later"} onChange={() => setSchedule("later")} />
-                <span><b>Schedule</b></span>
+                <span><b>{t("social.scheduleLabel")}</b></span>
               </label>
             </div>
             {schedule === "later" && (
               <div className="field" style={{ maxWidth: 220 }}>
-                <label>Date</label>
+                <label>{t("common.date")}</label>
                 <input className="input" type="date" value={scheduleDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setScheduleDate(e.target.value)} />
               </div>
             )}
             <div className="previewbox" style={{ marginTop: "1rem" }}>
-              <span><b>{type}</b> → {platforms.join(", ") || "no platform"}</span>
-              <span className="muted">{schedule === "later" ? `Scheduled for ${scheduleDate}` : "Publishes immediately"}</span>
-              <span className="muted">{description.slice(0, 140) || "No description"}</span>
+              <span><b>{t(`social.type${type}`)}</b> → {platforms.join(", ") || t("social.noPlatform")}</span>
+              <span className="muted">{schedule === "later" ? t("social.scheduledFor", { date: scheduleDate }) : t("social.publishesImmediately")}</span>
+              <span className="muted">{description.slice(0, 140) || t("social.noDescription")}</span>
               {type === "Story" && platforms.includes("Google") && (
-                <span style={{ color: "var(--ds-danger)" }}>⚠ Google doesn't support stories — this will fail with P03.</span>
+                <span style={{ color: "var(--ds-danger)" }}>{t("social.storyWarning")}</span>
               )}
             </div>
           </div>
@@ -355,13 +357,13 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
 
         <div className="row row--between" style={{ marginTop: "1.1rem" }}>
           <button className="btn btn--ghost" onClick={() => (step === 0 ? onDone() : setStep(step - 1))}>
-            {step === 0 ? "Cancel" : "← Back"}
+            {step === 0 ? t("common.cancel") : t("social.back")}
           </button>
           {step < STEPS.length - 1 ? (
-            <button className="btn btn--brand" disabled={!canNext} onClick={() => setStep(step + 1)}>Next →</button>
+            <button className="btn btn--brand" disabled={!canNext} onClick={() => setStep(step + 1)}>{t("social.nextBtn")}</button>
           ) : (
             <button className="btn btn--brand" disabled={saveMutation.isPending} onClick={publish}>
-              {saveMutation.isPending ? "Publishing…" : schedule === "later" ? "Schedule post →" : "Publish now →"}
+              {saveMutation.isPending ? t("social.publishing") : schedule === "later" ? t("social.schedulePost") : t("social.publishNowBtn")}
             </button>
           )}
         </div>
@@ -369,20 +371,20 @@ function Composer({ onDone, sharedReview }: { onDone: () => void; sharedReview?:
 
       {/* live preview */}
       <div className="card" style={{ alignSelf: "start", position: "sticky", top: 74 }}>
-        <div className="card__title">Preview · {type}</div>
+        <div className="card__title">{t("social.previewType", { type: t(`social.type${type}`) })}</div>
         <div className="soc__phone">
           <div className="soc__phoneHead">
             <span className="soc__phoneAvatar">☀️</span>
             <div>
               <b className="small">{businessName()}</b>
-              <div className="muted" style={{ fontSize: 11 }}>{platforms[0] ?? "—"} · now</div>
+              <div className="muted" style={{ fontSize: 11 }}>{t("social.phoneMeta", { platform: platforms[0] ?? "—" })}</div>
             </div>
           </div>
           <div className="soc__phoneMedia">{media}</div>
           <div className="small" style={{ padding: ".6rem .7rem", whiteSpace: "pre-wrap" }}>
-            {description || <span className="muted">Your caption will appear here…</span>}
+            {description || <span className="muted">{t("social.captionWillAppear")}</span>}
           </div>
-          <div className="soc__phoneActions small muted">♡ Like · 💬 Comment · ↗ Share</div>
+          <div className="soc__phoneActions small muted">{t("social.phoneActions")}</div>
         </div>
       </div>
 

@@ -1,0 +1,21 @@
+{
+  "title": "Monthly Limits",
+  "desc": "Usage included in your {{plan}}. Every value resets on the 1st of the month.",
+  "loading": "Loading limits…",
+  "smsTitle": "SMS",
+  "emailTitle": "Email",
+  "whatsappTitle": "WhatsApp",
+  "aiTitle": "AI Tokens",
+  "smsLeft": "SMS left",
+  "emailLeft": "Email left",
+  "whatsappLeft": "WhatsApp left",
+  "aiLeft": "AI Tokens left",
+  "sent": "Sent",
+  "used": "Used",
+  "resetsInfo": "This value resets every month on the 1st.",
+  "monthlyUsage": "Monthly Usage",
+  "provided": "Provided",
+  "trackTitle": "Track Your Usage",
+  "trackDesc": "Want to see how your limits are being used? Visit the History section for a detailed breakdown of your usage, including AI Tokens.",
+  "goHistory": "Go to History"
+}

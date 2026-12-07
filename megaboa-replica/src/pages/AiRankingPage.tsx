@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { AI_PROVIDERS, RADII, apiGetAiRanking, availableKeywords } from "../lib/visibilityApi";
 import { Spinner, useToast } from "../components/ui";
 import { Overlay } from "./ContactsPage";
@@ -9,6 +10,7 @@ import { Overlay } from "./ContactsPage";
  * Perplexity and Grok answers for a keyword + radius.
  */
 export default function AiRankingPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const [keyword, setKeyword] = useState(availableKeywords()[0]);
   const [radius, setRadius] = useState(5);
@@ -30,18 +32,18 @@ export default function AiRankingPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>AI Ranking</h1>
-          <p className="muted">How your business ranks when people ask AI assistants for recommendations near you.</p>
+          <h1 style={{ fontSize: 26 }}>{t("airanking.title")}</h1>
+          <p className="muted">{t("airanking.subtitle")}</p>
         </div>
         <div className="row wrap" style={{ gap: "0.5rem" }}>
           <select className="select" style={{ width: 190 }} value={keyword} onChange={(e) => setKeyword(e.target.value)}>
             {availableKeywords().map((k) => <option key={k}>{k}</option>)}
           </select>
           <select className="select" style={{ width: 110 }} value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-            {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
+            {RADII.map((r) => <option key={r} value={r}>{t("airanking.radiusOption", { radius: r })}</option>)}
           </select>
-          <button className="btn btn--soft" title="Configure report settings" onClick={() => setSettingsOpen(true)}>
-            ⚙ Settings
+          <button className="btn btn--soft" title={t("airanking.settingsBtnTitle")} onClick={() => setSettingsOpen(true)}>
+            {t("airanking.settingsBtn")}
           </button>
         </div>
       </div>
@@ -49,31 +51,31 @@ export default function AiRankingPage() {
       {/* summary strip */}
       <div className="grid grid--3" style={{ marginBottom: "1rem" }}>
         <div className="card">
-          <div className="card__title">Providers ranking you</div>
-          <div style={{ fontSize: 30, fontWeight: 800 }}>{foundCount} / {AI_PROVIDERS.length}</div>
-          <span className="muted small">for “{keyword}” at {radius}km</span>
+          <div className="card__title">{t("airanking.summary1Title")}</div>
+          <div style={{ fontSize: 30, fontWeight: 800 }}>{t("airanking.summary1Value", { found: foundCount, total: AI_PROVIDERS.length })}</div>
+          <span className="muted small">{t("airanking.summary1Sub", { keyword, radius })}</span>
         </div>
         <div className="card">
-          <div className="card__title">Average position</div>
+          <div className="card__title">{t("airanking.summary2Title")}</div>
           <div style={{ fontSize: 30, fontWeight: 800, color: foundCount > 0 ? "var(--ds-main-green-dark)" : undefined }}>{avgRank}</div>
-          <span className="muted small">across providers that listed you</span>
+          <span className="muted small">{t("airanking.summary2Sub")}</span>
         </div>
         <div className="card">
-          <div className="card__title">Report cadence</div>
-          <div style={{ fontSize: 30, fontWeight: 800 }}>Monthly</div>
-          <span className="muted small">settings affect next month's report</span>
+          <div className="card__title">{t("airanking.summary3Title")}</div>
+          <div style={{ fontSize: 30, fontWeight: 800 }}>{t("airanking.summary3Value")}</div>
+          <span className="muted small">{t("airanking.summary3Sub")}</span>
         </div>
       </div>
 
       <div className="card" style={{ marginBottom: "1rem" }}>
-        <div className="card__title">AI Providers Ranking</div>
+        <div className="card__title">{t("airanking.introTitle")}</div>
         <p className="muted small" style={{ marginTop: "-.3rem" }}>
-          Each provider uses its own methodology to search, evaluate, and rank candidates within a specific area.
+          {t("airanking.introText")}
         </p>
       </div>
 
       {isLoading || !results ? (
-        <Spinner label="Querying AI providers…" />
+        <Spinner label={t("airanking.loading")} />
       ) : (
         <div className="grid grid--2">
           {results.map((res) => {
@@ -86,11 +88,11 @@ export default function AiRankingPage() {
                     <span style={{ fontSize: 22 }}>{provider.logo}</span>
                     <div>
                       <b>{res.providerName}</b>
-                      <div className="muted small">ranking details</div>
+                      <div className="muted small">{t("airanking.rankingDetails")}</div>
                     </div>
                   </div>
                   <span className={`badge ${offList ? "" : "badge--green"}`}>
-                    {offList ? "Not ranked" : `#${res.yourRank}`}
+                    {offList ? t("airanking.notRanked") : `#${res.yourRank}`}
                   </span>
                 </div>
 
@@ -99,7 +101,7 @@ export default function AiRankingPage() {
                     <li key={c.name} className={`air__cand ${c.isYou ? "is-you" : ""}`}>
                       <span className="air__rank">{i + 1}</span>
                       <div style={{ flex: 1 }}>
-                        <b className="small">{c.name} {c.isYou && <span className="badge badge--brand" style={{ marginLeft: 4 }}>You</span>}</b>
+                        <b className="small">{c.name} {c.isYou && <span className="badge badge--brand" style={{ marginLeft: 4 }}>{t("airanking.youBadge")}</span>}</b>
                         <div className="muted" style={{ fontSize: 12 }}>{c.mention}</div>
                       </div>
                     </li>
@@ -110,18 +112,17 @@ export default function AiRankingPage() {
                   className="btn btn--soft btn--sm"
                   onClick={() => setOpenReason(openReason === res.providerId ? null : res.providerId)}
                 >
-                  {offList ? "Why am I not ranked?" : cta(res.providerId)}
+                  {offList ? t("airanking.ctaNotRanked") : t(`airanking.${ctaKey(res.providerId)}`)}
                 </button>
 
                 {openReason === res.providerId && (
                   <div className="air__reason">
-                    <b className="small">{offList ? "Why am I not ranked?" : "Why am I ranked here?"}</b>
+                    <b className="small">{offList ? t("airanking.reasonNotRanked") : t("airanking.reasonRanked")}</b>
                     <p className="small muted" style={{ margin: ".3rem 0 0" }}>
                       {offList ? res.offListReason : res.yourReason}
                     </p>
                     <p className="small muted" style={{ margin: ".5rem 0 0", fontStyle: "italic" }}>
-                      View the results from the {res.providerName} analysis, including the list of candidates ranked
-                      in the order returned by {res.providerName}.
+                      {t("airanking.reasonNote", { providerName: res.providerName })}
                     </p>
                   </div>
                 )}
@@ -133,36 +134,34 @@ export default function AiRankingPage() {
 
       {settingsOpen && (
         <Overlay onClose={() => setSettingsOpen(false)}>
-          <h2 style={{ fontSize: 19 }}>AI Rank Analysis Settings</h2>
+          <h2 style={{ fontSize: 19 }}>{t("airanking.settingsTitle")}</h2>
           <p className="muted small">
-            Configure the keyword and map radius used to analyze your visibility across AI platforms. These settings
-            will be used to generate next month's report, defining the search term to track and the geographic area
-            used to identify competitors and measure your visibility.
+            {t("airanking.settingsDesc")}
           </p>
           <div className="ct__form">
             <div className="field">
-              <label>Search Keyword</label>
+              <label>{t("airanking.labelKeyword")}</label>
               <select className="select" value={keyword} onChange={(e) => setKeyword(e.target.value)}>
                 {availableKeywords().map((k) => <option key={k}>{k}</option>)}
               </select>
             </div>
             <div className="field">
-              <label>Map Radius</label>
+              <label>{t("airanking.labelRadius")}</label>
               <select className="select" value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-                {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
+                {RADII.map((r) => <option key={r} value={r}>{t("airanking.radiusOption", { radius: r })}</option>)}
               </select>
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setSettingsOpen(false)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setSettingsOpen(false)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               onClick={() => {
                 setSettingsOpen(false);
-                toast("Report settings updated. Changes will be reflected in the next monthly report");
+                toast(t("airanking.toast"));
               }}
             >
-              Save settings
+              {t("common.saveSettings")}
             </button>
           </div>
         </Overlay>
@@ -180,6 +179,6 @@ export default function AiRankingPage() {
   );
 }
 
-function cta(providerId: string) {
-  return providerId === "chatgpt" ? "Why am I ranked here?" : "Why ranked here?";
+function ctaKey(providerId: string) {
+  return providerId === "chatgpt" ? "ctaRankedChatgpt" : "ctaRanked";
 }

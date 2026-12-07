@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiDeleteTemplate, apiGetTemplates, apiSaveTemplate } from "../lib/engagementApi";
 import type { Channel, Template } from "../types";
 import { Spinner, useToast } from "../components/ui";
@@ -19,6 +20,7 @@ const emptyTemplate = (): Template => ({
 });
 
 export default function TemplatesPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data: templates = [], isLoading } = useQuery({ queryKey: ["templates"], queryFn: apiGetTemplates });
@@ -37,7 +39,7 @@ export default function TemplatesPage() {
     onSuccess: (list) => {
       setList(list);
       setEditing(null);
-      toast("Template saved ✓");
+      toast(t("templates.savedToast"));
     },
   });
 
@@ -46,9 +48,12 @@ export default function TemplatesPage() {
     onSuccess: (list) => {
       setList(list);
       setDeleteId(null);
-      toast("Template deleted");
+      toast(t("templates.deletedToast"));
     },
   });
+
+  const statusText = (s: Template["status"]) =>
+    s === "Active" ? t("templates.statusActive") : t("templates.statusPending");
 
   const smsParts = useMemo(() => {
     if (!editing || editing.channel !== "SMS") return null;
@@ -74,43 +79,43 @@ export default function TemplatesPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Templates</h1>
-          <p className="muted">Reusable messages for review requests — SMS, Email, WhatsApp and Telegram.</p>
+          <h1 style={{ fontSize: 26 }}>{t("templates.title")}</h1>
+          <p className="muted">{t("templates.desc")}</p>
         </div>
-        <button className="btn btn--brand" onClick={() => setEditing(emptyTemplate())}>+ New template</button>
+        <button className="btn btn--brand" onClick={() => setEditing(emptyTemplate())}>{t("templates.newTemplateBtn")}</button>
       </div>
 
       {isLoading ? (
-        <Spinner label="Loading templates…" />
+        <Spinner label={t("templates.loading")} />
       ) : (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           <table className="ct__table">
             <thead>
-              <tr><th>Name</th><th>Channel</th><th>Status</th><th>Preview</th><th>Updated</th><th></th></tr>
+              <tr><th>{t("common.name")}</th><th>{t("templates.colChannel")}</th><th>{t("common.status")}</th><th>{t("templates.colPreview")}</th><th>{t("templates.colUpdated")}</th><th></th></tr>
             </thead>
             <tbody>
-              {templates.map((t) => (
-                <tr key={t.id}>
+              {templates.map((tpl) => (
+                <tr key={tpl.id}>
                   <td>
-                    <b>{t.name}</b>
-                    {deleteId === t.id && (
+                    <b>{tpl.name}</b>
+                    {deleteId === tpl.id && (
                       <div className="row" style={{ marginTop: ".4rem" }}>
-                        <span className="small muted">Delete?</span>
-                        <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(t.id)}>Yes</button>
-                        <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                        <span className="small muted">{t("templates.deleteConfirm")}</span>
+                        <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(tpl.id)}>{t("common.yes")}</button>
+                        <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                       </div>
                     )}
                   </td>
-                  <td><span className={`badge ${t.channel === "SMS" ? "badge--green" : t.channel === "Email" ? "badge--blue" : "badge--brand"}`}>{t.channel}</span></td>
-                  <td><span className={`badge ${t.status === "Active" ? "badge--green" : ""}`}>{t.status}</span></td>
+                  <td><span className={`badge ${tpl.channel === "SMS" ? "badge--green" : tpl.channel === "Email" ? "badge--blue" : "badge--brand"}`}>{tpl.channel}</span></td>
+                  <td><span className={`badge ${tpl.status === "Active" ? "badge--green" : ""}`}>{statusText(tpl.status)}</span></td>
                   <td className="muted small" style={{ maxWidth: 320, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {t.subject ? `${t.subject} — ` : ""}{t.body}
+                    {tpl.subject ? `${tpl.subject} — ` : ""}{tpl.body}
                   </td>
-                  <td className="muted small">{t.date}</td>
+                  <td className="muted small">{tpl.date}</td>
                   <td>
                     <div className="row" style={{ justifyContent: "flex-end", gap: ".35rem" }}>
-                      <button className="btn btn--soft btn--sm" onClick={() => { setEditing({ ...t }); }}>Edit</button>
-                      <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(t.id)}>Delete</button>
+                      <button className="btn btn--soft btn--sm" onClick={() => { setEditing({ ...tpl }); }}>{t("common.edit")}</button>
+                      <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(tpl.id)}>{t("common.delete")}</button>
                     </div>
                   </td>
                 </tr>
@@ -122,16 +127,16 @@ export default function TemplatesPage() {
 
       {editing && (
         <Overlay onClose={() => setEditing(null)}>
-          <h2 style={{ fontSize: 19 }}>{templates.some((t) => t.id === editing.id) ? "Edit template" : "New template"}</h2>
+          <h2 style={{ fontSize: 19 }}>{templates.some((tpl) => tpl.id === editing.id) ? t("templates.editTemplate") : t("templates.newTemplate")}</h2>
 
           <div className="ct__form">
             <div className="row">
               <div className="field" style={{ flex: 1 }}>
-                <label>Template name</label>
-                <input className="input" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Post-Visit SMS" />
+                <label>{t("templates.nameLabel")}</label>
+                <input className="input" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder={t("templates.namePlaceholder")} />
               </div>
               <div className="field" style={{ width: 140 }}>
-                <label>Channel</label>
+                <label>{t("templates.channelLabel")}</label>
                 <select className="select" value={editing.channel} onChange={(e) => setEditing({ ...editing, channel: e.target.value as Channel })}>
                   {CHANNELS.map((c) => <option key={c}>{c}</option>)}
                 </select>
@@ -140,25 +145,25 @@ export default function TemplatesPage() {
 
             {editing.channel === "Email" && (
               <div className="field">
-                <label>Subject</label>
-                <input className="input" value={editing.subject} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder="How was your visit at {Location Name}?" />
+                <label>{t("templates.subjectLabel")}</label>
+                <input className="input" value={editing.subject} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder={t("templates.subjectPlaceholder")} />
               </div>
             )}
 
             <div className="field">
-              <label>Body</label>
+              <label>{t("templates.bodyLabel")}</label>
               <textarea
                 ref={bodyRef}
                 className="textarea"
                 rows={5}
                 value={editing.body}
                 onChange={(e) => setEditing({ ...editing, body: e.target.value })}
-                placeholder="Hi {Name}! Thanks for visiting…"
+                placeholder={t("templates.bodyPlaceholder")}
               />
             </div>
 
             <div className="field">
-              <label>Insert variable</label>
+              <label>{t("templates.insertVariable")}</label>
               <div className="row wrap" style={{ gap: ".4rem" }}>
                 {VARIABLES.map((v) => (
                   <button key={v} type="button" className="badge badge--brand" style={{ cursor: "pointer", border: "none", fontSize: 12 }} onClick={() => insertVariable(v)}>
@@ -170,23 +175,23 @@ export default function TemplatesPage() {
 
             {smsParts && (
               <p className={`small ${smsParts.len > smsParts.limit * 3 ? "" : "muted"}`} style={smsParts.len > smsParts.limit * 3 ? { color: "var(--ds-danger)" } : undefined}>
-                {smsParts.len} characters — {smsParts.parts} SMS part{smsParts.parts > 1 ? "s" : ""} (160 chars = 1 part)
+                {t("templates.smsPartsInfo", { len: smsParts.len, count: smsParts.parts })}
               </p>
             )}
 
             <p className="muted small">
-              Rules: no raw URLs (use {"{Review Link}"}), messages go through approval, WhatsApp templates must end with text — not a variable.
+              {t("templates.rules")}
             </p>
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setEditing(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setEditing(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={editing.name.trim().length === 0 || editing.body.trim().length === 0 || saveMutation.isPending}
               onClick={() => saveMutation.mutate(editing)}
             >
-              {saveMutation.isPending ? "Saving…" : "Save template"}
+              {saveMutation.isPending ? t("common.saving") : t("templates.saveTemplate")}
             </button>
           </div>
         </Overlay>

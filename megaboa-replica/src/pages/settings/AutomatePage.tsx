@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Overlay } from "../ContactsPage";
+import { useTranslation } from "react-i18next";
 import { useToast } from "../../components/ui";
 import { PageHead, CopyButton } from "./common";
 import { useQuery } from "@tanstack/react-query";
@@ -12,53 +13,54 @@ import { useActiveBusiness } from "../../store/auth";
  */
 
 export default function AutomatePage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const [keysOpen, setKeysOpen] = useState(false);
   const business = useActiveBusiness();
   const { data } = useQuery({ queryKey: ["settings", "account"], queryFn: apiGetAccount });
 
-  const CARDS: { title: string; description: string; button: string; action: () => void }[] = [
+  const CARDS: { titleKey: string; descKey: string; buttonKey: string; action: () => void }[] = [
     {
-      title: "Your Keys",
-      description: "Use your keys to enable automations.",
-      button: "View keys",
+      titleKey: "setAutomate.yourKeys",
+      descKey: "setAutomate.yourKeysDesc",
+      buttonKey: "setAutomate.viewKeys",
       action: () => setKeysOpen(true),
     },
     {
-      title: "API Documentation",
-      description: "Explore our API documentation to integrate your account with external services.",
-      button: "Open API Docs",
-      action: () => toast("API documentation opens in the real app."),
+      titleKey: "setAutomate.apiDocs",
+      descKey: "setAutomate.apiDocsDesc",
+      buttonKey: "setAutomate.openApiDocs",
+      action: () => toast(t("setAutomate.apiDocsToast")),
     },
     {
-      title: "Zapier Integration",
-      description: "Use our AI Connector app on Zapier to integrate your account with over 7,000 apps.",
-      button: "Go to Zapier",
+      titleKey: "setAutomate.zapier",
+      descKey: "setAutomate.zapierDesc",
+      buttonKey: "setAutomate.goZapier",
       action: () => window.open("https://zapier.com/apps", "_blank", "noopener"),
     },
     {
-      title: "Google Sheets Integration",
-      description: "Install our AI Connector app to integrate your account with your Google Sheets files.",
-      button: "Go to integration",
-      action: () => toast("The Google Sheets integration opens in the real app."),
+      titleKey: "setAutomate.sheets",
+      descKey: "setAutomate.sheetsDesc",
+      buttonKey: "setAutomate.goIntegration",
+      action: () => toast(t("setAutomate.sheetsToast")),
     },
   ];
 
   return (
     <div>
-      <PageHead title="Automate" description="Connect Megaboa to the tools you already use." />
+      <PageHead title={t("setAutomate.title")} description={t("setAutomate.desc")} />
 
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
         {CARDS.map((card) => (
-          <div key={card.title} className="card" style={{ display: "flex", flexDirection: "column" }}>
-            <div className="card__title" style={{ margin: 0 }}>{card.title}</div>
-            <p className="small muted" style={{ marginTop: ".4rem", flex: 1 }}>{card.description}</p>
+          <div key={card.titleKey} className="card" style={{ display: "flex", flexDirection: "column" }}>
+            <div className="card__title" style={{ margin: 0 }}>{t(card.titleKey)}</div>
+            <p className="small muted" style={{ marginTop: ".4rem", flex: 1 }}>{t(card.descKey)}</p>
             <button
-              className={`btn ${card.title === "Your Keys" ? "btn--brand" : "btn--ghost"}`}
+              className={`btn ${card.titleKey === "setAutomate.yourKeys" ? "btn--brand" : "btn--ghost"}`}
               style={{ marginTop: ".9rem" }}
               onClick={card.action}
             >
-              {card.button}
+              {t(card.buttonKey)}
             </button>
           </div>
         ))}
@@ -66,21 +68,21 @@ export default function AutomatePage() {
 
       {keysOpen && (
         <Overlay onClose={() => setKeysOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Your Keys</h2>
-          <p className="small muted">Use your keys to enable automations.</p>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setAutomate.yourKeys")}</h2>
+          <p className="small muted">{t("setAutomate.yourKeysDesc")}</p>
 
           <div className="field" style={{ marginTop: ".8rem" }}>
-            <label>API Key</label>
+            <label>{t("setAutomate.apiKey")}</label>
             <div className="row" style={{ gap: ".5rem" }}>
               <code className="input" style={{ flex: 1, fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {data?.apiKey ?? "—"}
               </code>
-              <CopyButton text={data?.apiKey ?? ""} toastLabel="API key copied" />
+              <CopyButton text={data?.apiKey ?? ""} toastLabel={t("setAutomate.apiKeyCopied")} />
             </div>
           </div>
 
           <div className="field">
-            <label>Business ID</label>
+            <label>{t("setAutomate.businessId")}</label>
             <div className="row" style={{ gap: ".5rem" }}>
               <code className="input" style={{ flex: 1, fontFamily: "monospace" }}>
                 {business?.id ?? "—"}
@@ -89,7 +91,7 @@ export default function AutomatePage() {
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setKeysOpen(false)}>Close</button>
+            <button className="btn btn--ghost" onClick={() => setKeysOpen(false)}>{t("common.close")}</button>
           </div>
         </Overlay>
       )}

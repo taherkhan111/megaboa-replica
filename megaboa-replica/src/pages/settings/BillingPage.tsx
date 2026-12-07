@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   PLANS,
   apiAddFunds,
@@ -25,6 +26,7 @@ import { PageHead } from "./common";
 const fmtMoney = (n: number) => `$${n.toFixed(2)}`;
 
 export default function BillingPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -47,9 +49,9 @@ export default function BillingPage() {
     onSuccess: (state) => {
       setBilling(state);
       setAddFundsOpen(false);
-      toast("Funds added successfully");
+      toast(t("setBilling.fundsAdded"));
     },
-    onError: () => toast("An error occurred. Please try again."),
+    onError: () => toast(t("setBilling.errFunds")),
   });
 
   const couponMutation = useMutation({
@@ -57,9 +59,9 @@ export default function BillingPage() {
     onSuccess: (state) => {
       setBilling(state);
       setCouponCode("");
-      toast("Coupon applied successfully");
+      toast(t("setBilling.couponApplied"));
     },
-    onError: () => toast("The coupon code entered is invalid or has expired."),
+    onError: () => toast(t("setBilling.couponInvalid")),
   });
 
   const planMutation = useMutation({
@@ -72,15 +74,15 @@ export default function BillingPage() {
       setConfirmPlan(null);
       // Over the new plan's location limit → reconciliation screen.
       if ((business?.locations.length ?? 0) > plan.locationLimit) {
-        toast(`Plan changed to ${plan.name}`);
+        toast(t("setBilling.planChanged", { name: plan.name }));
         navigate("/location-reconciliation");
         return;
       }
-      toast(`Plan changed to ${plan.name}`);
+      toast(t("setBilling.planChanged", { name: plan.name }));
     },
   });
 
-  if (isLoading || !data) return <Spinner label="Loading billing…" />;
+  if (isLoading || !data) return <Spinner label={t("setBilling.loading")} />;
   const { state, plan } = data;
   const isFreeTier = state.planId === "free";
   const activeTab = tab ?? (isFreeTier ? "free" : "paid");
@@ -92,14 +94,14 @@ export default function BillingPage() {
   return (
     <div>
       <PageHead
-        title={isFreeTier ? "Credits" : "Billing"}
+        title={isFreeTier ? t("setBilling.titleCredits") : t("setBilling.titleBilling")}
         description={
           isFreeTier
-            ? "Credits are used to send messages and keep your 2-way phone number active."
-            : "Manage your plan, credits and payment methods."
+            ? t("setBilling.descFree")
+            : t("setBilling.descPaid")
         }
         actions={
-          <button className="btn btn--ghost" onClick={() => setFaqOpen(true)}>FAQ</button>
+          <button className="btn btn--ghost" onClick={() => setFaqOpen(true)}>{t("setBilling.faqButton")}</button>
         }
       />
 
@@ -107,21 +109,20 @@ export default function BillingPage() {
       <div className="card">
         <div className="row row--between wrap" style={{ gap: "1rem" }}>
           <div style={{ minWidth: 260, flex: 1 }}>
-            <div className="card__title" style={{ margin: 0 }}>Available Credits</div>
+            <div className="card__title" style={{ margin: 0 }}>{t("setBilling.creditsCard")}</div>
             <div style={{ fontSize: 30, fontWeight: 800, marginTop: ".3rem" }}>
               {state.credits.toLocaleString("en-US")}
-              <span className="muted small" style={{ marginLeft: 8, fontWeight: 500 }}>credits</span>
+              <span className="muted small" style={{ marginLeft: 8, fontWeight: 500 }}>{t("setBilling.creditsUnit")}</span>
             </div>
             <p className="small muted" style={{ marginTop: ".4rem" }}>
-              Each message part (up to 160 characters) costs 1 credit in the US and Canada, 5 credits in the UK and
-              Australia, and 10 credits in all other countries. One credit equals $0.01 USD.
+              {t("setBilling.creditsHelp")}
             </p>
           </div>
-          <button className="btn btn--brand" onClick={() => setAddFundsOpen(true)}>Add funds</button>
+          <button className="btn btn--brand" onClick={() => setAddFundsOpen(true)}>{t("setBilling.addFunds")}</button>
         </div>
         {state.coupon && (
           <p className="small" style={{ marginTop: ".8rem", color: "var(--brand-dark)" }}>
-            Coupon <b>{state.coupon}</b> applied to your next billing cycle.
+            {t("setBilling.couponAppliedPre")} <b>{state.coupon}</b> {t("setBilling.couponAppliedPost")}
           </p>
         )}
       </div>
@@ -130,13 +131,13 @@ export default function BillingPage() {
       <div className="card" style={{ marginTop: "1rem" }}>
         <div className="row row--between wrap" style={{ gap: "1rem" }}>
           <div style={{ minWidth: 260, flex: 1 }}>
-            <div className="card__title" style={{ margin: 0 }}>Billing Portal</div>
+            <div className="card__title" style={{ margin: 0 }}>{t("setBilling.portalCard")}</div>
             <p className="small muted" style={{ marginTop: ".3rem" }}>
-              Manage your subscription — payment methods, invoices and plan changes live in the Stripe billing portal.
+              {t("setBilling.portalDesc")}
             </p>
           </div>
-          <button className="btn btn--ghost" onClick={() => toast("Billing portal opens in the real app (Stripe).")}>
-            Open Billing Portal
+          <button className="btn btn--ghost" onClick={() => toast(t("setBilling.portalToast"))}>
+            {t("setBilling.portalOpen")}
           </button>
         </div>
       </div>
@@ -144,28 +145,28 @@ export default function BillingPage() {
       {/* Free / Paid tabs */}
       <div className="tabs" style={{ marginTop: "1.2rem" }}>
         <button className={`tabs__tab ${activeTab === "free" ? "is-active" : ""}`} onClick={() => setTab("free")}>
-          Free Plans
+          {t("setBilling.tabFree")}
         </button>
         <button className={`tabs__tab ${activeTab === "paid" ? "is-active" : ""}`} onClick={() => setTab("paid")}>
-          Paid Plans
+          {t("setBilling.tabPaid")}
         </button>
       </div>
 
       {/* Plans table */}
       <div className="card">
-        <div className="card__title">Plans</div>
+        <div className="card__title">{t("setBilling.plansCard")}</div>
         <div style={{ overflowX: "auto" }}>
           <table className="ct__table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Location Price</th>
-                <th>Monthly SMS</th>
-                <th>Monthly Email</th>
-                <th>Monthly WhatsApp</th>
-                <th>Monthly AI Tokens</th>
-                <th>Location Limit</th>
-                <th>Free Trial</th>
+                <th>{t("common.name")}</th>
+                <th>{t("setBilling.thLocationPrice")}</th>
+                <th>{t("setBilling.thMonthlySms")}</th>
+                <th>{t("setBilling.thMonthlyEmail")}</th>
+                <th>{t("setBilling.thMonthlyWhatsapp")}</th>
+                <th>{t("setBilling.thMonthlyAi")}</th>
+                <th>{t("setBilling.thLocationLimit")}</th>
+                <th>{t("setBilling.thFreeTrial")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -180,23 +181,23 @@ export default function BillingPage() {
                         <b>{p.name}</b>
                       </span>
                     </td>
-                    <td>{p.price === 0 ? "Free" : `${fmtMoney(p.price)}/mo`}</td>
+                    <td>{p.price === 0 ? t("setBilling.free") : `${fmtMoney(p.price)}${t("setBilling.perMonth")}`}</td>
                     <td>{p.quotas.sms.toLocaleString("en-US")}</td>
                     <td>{p.quotas.email.toLocaleString("en-US")}</td>
                     <td>{p.quotas.whatsapp.toLocaleString("en-US")}</td>
                     <td>{p.quotas.aiTokens.toLocaleString("en-US")}</td>
                     <td>{p.locationLimit}</td>
-                    <td>{p.trialDays > 0 ? `${p.trialDays} days` : "No free trial"}</td>
+                    <td>{p.trialDays > 0 ? t("setBilling.days", { count: p.trialDays }) : t("setBilling.noTrial")}</td>
                     <td style={{ textAlign: "right" }}>
                       {active ? (
-                        <span className="badge badge--green">Active Plan</span>
+                        <span className="badge badge--green">{t("setBilling.activePlan")}</span>
                       ) : (
                         <button
                           className="btn btn--ghost btn--sm"
                           disabled={planMutation.isPending}
                           onClick={() => setConfirmPlan(p)}
                         >
-                          {p.price > plan.price ? "Upgrade" : "Select Plan"}
+                          {p.price > plan.price ? t("setBilling.upgrade") : t("setBilling.selectPlan")}
                         </button>
                       )}
                     </td>
@@ -207,23 +208,21 @@ export default function BillingPage() {
           </table>
         </div>
         <p className="small muted" style={{ marginTop: ".7rem" }}>
-          Prices are per location, per month. Changing plans applies immediately in this replica; in the real app it
-          goes through the billing portal with prorated billing.
+          {t("setBilling.plansFootnote")}
         </p>
       </div>
 
       {/* Coupon */}
       <div className="card" style={{ marginTop: "1rem" }}>
-        <div className="card__title">Apply Coupon</div>
+        <div className="card__title">{t("setBilling.couponCard")}</div>
         <p className="small muted" style={{ marginBottom: ".7rem" }}>
-          Enter your coupon code below to apply it to your account. If the coupon is valid, the corresponding discount
-          will be applied to your next billing cycle.
+          {t("setBilling.couponDesc")}
         </p>
         <div className="row" style={{ gap: ".6rem", flexWrap: "wrap" }}>
           <input
             className="input"
             style={{ maxWidth: 280 }}
-            placeholder="Enter your coupon code..."
+            placeholder={t("setBilling.couponPlaceholder")}
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
           />
@@ -232,37 +231,35 @@ export default function BillingPage() {
             disabled={!couponCode.trim() || couponMutation.isPending}
             onClick={() => couponMutation.mutate(couponCode)}
           >
-            {couponMutation.isPending ? "Applying…" : "Apply Coupon"}
+            {couponMutation.isPending ? t("setBilling.couponApplying") : t("setBilling.couponApply")}
           </button>
         </div>
         <p className="small muted" style={{ marginTop: ".6rem" }}>
-          Try <b>WELCOME10</b>, <b>SAVE20</b> or <b>MEGABOA50</b>.
+          {t("setBilling.tryCodes")} <b>WELCOME10</b>, <b>SAVE20</b> {t("setBilling.orCode")} <b>MEGABOA50</b>.
         </p>
       </div>
 
       {/* Add funds dialog */}
       {addFundsOpen && (
         <Overlay onClose={() => setAddFundsOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Add Funds</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setBilling.addFundsTitle")}</h2>
           <p className="small muted">
-            By completing the checkout below, your account will be topped up with $10, which equals 1,000 credits.
-            Each SMS part (up to 160 characters) costs 1 credit in the US and Canada, 5 credits in the UK and
-            Australia, and 10 credits in all other countries. Each credit is valued at $0.01 USD.
+            {t("setBilling.addFundsBody")}
           </p>
           <label className="row small" style={{ gap: ".5rem", margin: ".9rem 0", alignItems: "flex-start" }}>
             <input type="checkbox" defaultChecked style={{ marginTop: 3 }} />
-            Charge the payment method added in my billing portal.
+            {t("setBilling.chargeMethod")}
           </label>
           <div className="row row--between">
-            <span className="small muted">Credits: <b>1,000</b></span>
+            <span className="small muted">{t("setBilling.creditsLabel")} <b>1,000</b></span>
             <div className="row">
-              <button className="btn btn--ghost" onClick={() => setAddFundsOpen(false)}>Cancel</button>
+              <button className="btn btn--ghost" onClick={() => setAddFundsOpen(false)}>{t("common.cancel")}</button>
               <button
                 className="btn btn--brand"
                 disabled={fundsMutation.isPending}
                 onClick={() => fundsMutation.mutate()}
               >
-                {fundsMutation.isPending ? "Processing…" : "Buy credits"}
+                {fundsMutation.isPending ? t("setBilling.processing") : t("setBilling.buyCredits")}
               </button>
             </div>
           </div>
@@ -272,31 +269,30 @@ export default function BillingPage() {
       {/* Plan confirm dialog */}
       {confirmPlan && (
         <Overlay onClose={() => setConfirmPlan(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>{confirmPlan.name} Pricing</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setBilling.planPricing", { name: confirmPlan.name })}</h2>
           <p style={{ fontSize: 24, fontWeight: 800 }}>
-            {confirmPlan.price === 0 ? "Free" : `${fmtMoney(confirmPlan.price)}`}
-            <span className="muted small" style={{ fontWeight: 500, marginLeft: 6 }}>per location / month</span>
+            {confirmPlan.price === 0 ? t("setBilling.free") : `${fmtMoney(confirmPlan.price)}`}
+            <span className="muted small" style={{ fontWeight: 500, marginLeft: 6 }}>{t("setBilling.perLocationMonth")}</span>
           </p>
           <ul className="small muted" style={{ paddingLeft: "1.1rem", lineHeight: 1.9 }}>
-            <li>{confirmPlan.quotas.sms.toLocaleString("en-US")} SMS · {confirmPlan.quotas.email.toLocaleString("en-US")} Email · {confirmPlan.quotas.whatsapp.toLocaleString("en-US")} WhatsApp per month</li>
-            <li>{confirmPlan.quotas.aiTokens.toLocaleString("en-US")} AI tokens per month</li>
-            <li>Up to {confirmPlan.locationLimit} location{confirmPlan.locationLimit > 1 ? "s" : ""}</li>
-            <li>{confirmPlan.trialDays > 0 ? `${confirmPlan.trialDays}-day free trial` : "No free trial"}</li>
+            <li>{t("setBilling.listChannels", { sms: confirmPlan.quotas.sms.toLocaleString("en-US"), email: confirmPlan.quotas.email.toLocaleString("en-US"), whatsapp: confirmPlan.quotas.whatsapp.toLocaleString("en-US") })}</li>
+            <li>{t("setBilling.listAi", { tokens: confirmPlan.quotas.aiTokens.toLocaleString("en-US") })}</li>
+            <li>{t("setBilling.listLocations", { count: confirmPlan.locationLimit })}</li>
+            <li>{confirmPlan.trialDays > 0 ? t("setBilling.trialDays", { count: confirmPlan.trialDays }) : t("setBilling.noTrial")}</li>
           </ul>
           {businessLocations > confirmPlan.locationLimit && (
             <p className="small" style={{ color: "var(--ds-danger)" }}>
-              You currently have {businessLocations} locations — this plan allows {confirmPlan.locationLimit}. You'll
-              need to remove some to stay within the limit.
+              {t("setBilling.overLimit", { current: businessLocations, allowed: confirmPlan.locationLimit })}
             </p>
           )}
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setConfirmPlan(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setConfirmPlan(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={planMutation.isPending}
               onClick={() => planMutation.mutate(confirmPlan)}
             >
-              {planMutation.isPending ? "Switching…" : "Select Plan"}
+              {planMutation.isPending ? t("setBilling.switching") : t("setBilling.selectPlan")}
             </button>
           </div>
         </Overlay>
@@ -305,29 +301,27 @@ export default function BillingPage() {
       {/* FAQ dialog */}
       {faqOpen && (
         <Overlay onClose={() => setFaqOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>How billing works</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setBilling.faqTitle")}</h2>
           <p className="small muted">
-            You will be billed through the payment method added in your billing portal for your plan subscriptions.
-            You can access your billing portal to add or update your payment method, manage your plan subscription,
-            track your payments, and download your invoices.
+            {t("setBilling.faqIntro")}
           </p>
           <div style={{ marginTop: ".8rem", display: "grid", gap: ".7rem" }}>
             {[
-              ["How to subscribe to a plan", "Open your billing portal, click \"Add payment method\", add a payment method, and click \"Update\". You'll be billed once the free trial ends and your subscription becomes active."],
-              ["How to change your payment method", "Open the billing portal, scroll to the \"Payment method\" section, click \"Add payment method\", add the new card, then delete the old one."],
-              ["How to cancel your subscription", "Open the billing portal, click \"Cancel subscription\", and confirm. Your subscription stays active until the end of the current billing period."],
-              ["How to switch plan", "Open the billing portal, click \"Update subscription\", choose your new plan, adjust the number of locations if needed, then click \"Subscribe and pay\" (prorated billing applies)."],
-              ["Adding a New Location", "Open the billing portal, click \"Update subscription\", increase the number of locations, and confirm. The new location is billed prorated."],
-              ["How to download your invoices", "Open the billing portal, scroll to \"Invoice history\", click the payment and then \"Download invoice\"."],
+              ["setBilling.faqSubscribeQ", "setBilling.faqSubscribeA"],
+              ["setBilling.faqPaymentMethodQ", "setBilling.faqPaymentMethodA"],
+              ["setBilling.faqCancelQ", "setBilling.faqCancelA"],
+              ["setBilling.faqSwitchQ", "setBilling.faqSwitchA"],
+              ["setBilling.faqAddLocationQ", "setBilling.faqAddLocationA"],
+              ["setBilling.faqInvoicesQ", "setBilling.faqInvoicesA"],
             ].map(([q, a]) => (
               <details key={q} className="faq__item">
-                <summary><b className="small">{q}</b></summary>
-                <p className="small muted" style={{ marginTop: ".35rem" }}>{a}</p>
+                <summary><b className="small">{t(q)}</b></summary>
+                <p className="small muted" style={{ marginTop: ".35rem" }}>{t(a)}</p>
               </details>
             ))}
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setFaqOpen(false)}>Close</button>
+            <button className="btn btn--ghost" onClick={() => setFaqOpen(false)}>{t("common.close")}</button>
           </div>
         </Overlay>
       )}

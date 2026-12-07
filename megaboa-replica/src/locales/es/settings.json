@@ -1,0 +1,14 @@
+{
+  "title": "Ajustes",
+  "limits": "Límites",
+  "locations": "Ubicaciones",
+  "billing": "Facturación",
+  "account": "Cuenta",
+  "qrCode": "Código QR",
+  "integrations": "Integraciones",
+  "notifications": "Notificaciones",
+  "history": "Historial",
+  "automate": "Automatizar",
+  "team": "Equipo",
+  "loggedOut": "Sesión cerrada"
+}

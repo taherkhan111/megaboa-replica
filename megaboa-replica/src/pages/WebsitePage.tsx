@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetWebsite, apiSaveWebsite, searchConsoleStats, THEMES } from "../lib/visibilityApi";
 import { apiGetReviews } from "../lib/coreApi";
 import { activeBusiness, businessName, isDemoBusiness } from "../lib/scope";
@@ -8,13 +9,14 @@ import { Spinner, Stars, useToast } from "../components/ui";
 
 type Tab = "editor" | "publish";
 
-const TEMPLATES: { id: WebsiteSettings["template"]; title: string; description: string }[] = [
-  { id: "modern", title: "Modern", description: "Clean and airy, with a sharp cover photo" },
-  { id: "elegant", title: "Elegant", description: "Serif type on cream, like a printed menu" },
-  { id: "social", title: "Social", description: "One tall column, like a profile page" },
+const TEMPLATES: { id: WebsiteSettings["template"]; titleKey: string; descriptionKey: string }[] = [
+  { id: "modern", titleKey: "templateModern", descriptionKey: "templateModernDesc" },
+  { id: "elegant", titleKey: "templateElegant", descriptionKey: "templateElegantDesc" },
+  { id: "social", titleKey: "templateSocial", descriptionKey: "templateSocialDesc" },
 ];
 
 export default function WebsitePage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["website"], queryFn: apiGetWebsite });
@@ -29,11 +31,11 @@ export default function WebsitePage() {
     mutationFn: apiSaveWebsite,
     onSuccess: (saved) => {
       queryClient.setQueryData(["website"], saved);
-      toast("Website saved ✓");
+      toast(t("website.toastSaved"));
     },
   });
 
-  if (isLoading || !draft) return <Spinner label="Loading website…" />;
+  if (isLoading || !draft) return <Spinner label={t("website.loading")} />;
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(data);
 
@@ -56,23 +58,23 @@ export default function WebsitePage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Website</h1>
-          <p className="muted">Your hosted business website — theme, sections, domain and search engines.</p>
+          <h1 style={{ fontSize: 26 }}>{t("website.title")}</h1>
+          <p className="muted">{t("website.subtitle")}</p>
         </div>
         <div className="row">
-          <a className="btn btn--ghost" href={`/preview/website`} target="_blank" rel="noreferrer">Open site ↗</a>
+          <a className="btn btn--ghost" href={`/preview/website`} target="_blank" rel="noreferrer">{t("website.openSite")}</a>
           <button className="btn btn--brand" disabled={!dirty || saveMutation.isPending} onClick={() => saveMutation.mutate(draft)}>
-            {saveMutation.isPending ? "Saving…" : dirty ? "Save changes" : "Saved ✓"}
+            {saveMutation.isPending ? t("common.saving") : dirty ? t("website.saveChanges") : t("website.saved")}
           </button>
         </div>
       </div>
 
       <div className="tabs">
         <button className={`tabs__tab ${tab === "editor" ? "is-active" : ""}`} onClick={() => setTab("editor")}>
-          Editor <span className="muted small" style={{ marginLeft: 6 }}>— theme and sections</span>
+          {t("website.tabEditor")} <span className="muted small" style={{ marginLeft: 6 }}>{t("website.tabEditorSub")}</span>
         </button>
         <button className={`tabs__tab ${tab === "publish" ? "is-active" : ""}`} onClick={() => setTab("publish")}>
-          Publish <span className="muted small" style={{ marginLeft: 6 }}>— address, domain, search engines</span>
+          {t("website.tabPublish")} <span className="muted small" style={{ marginLeft: 6 }}>{t("website.tabPublishSub")}</span>
         </button>
       </div>
 
@@ -80,37 +82,37 @@ export default function WebsitePage() {
         <div className="grid grid--2" style={{ marginTop: "1rem" }}>
           <div>
             <div className="card">
-              <div className="card__title">Template</div>
+              <div className="card__title">{t("website.templateTitle")}</div>
               <div className="wb__templates">
-                {TEMPLATES.map((t) => (
-                  <button key={t.id} className={`wb__template ${draft.template === t.id ? "is-on" : ""}`} onClick={() => update("template", t.id)}>
-                    <b>{t.title}</b>
-                    <span className="small muted">{t.description}</span>
+                {TEMPLATES.map((tpl) => (
+                  <button key={tpl.id} className={`wb__template ${draft.template === tpl.id ? "is-on" : ""}`} onClick={() => update("template", tpl.id)}>
+                    <b>{t(`website.${tpl.titleKey}`)}</b>
+                    <span className="small muted">{t(`website.${tpl.descriptionKey}`)}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="card" style={{ marginTop: "1rem" }}>
-              <div className="card__title">Theme</div>
+              <div className="card__title">{t("website.themeTitle")}</div>
               <div className="wb__themes">
-                {THEMES.map((t) => (
+                {THEMES.map((th) => (
                   <button
-                    key={t.id}
-                    className={`wb__theme ${draft.theme === t.id ? "is-on" : ""}`}
-                    onClick={() => update("theme", t.id)}
-                    title={t.name}
+                    key={th.id}
+                    className={`wb__theme ${draft.theme === th.id ? "is-on" : ""}`}
+                    onClick={() => update("theme", th.id)}
+                    title={th.name}
                   >
-                    <i style={{ background: t.accent }} />
-                    <span className="small">{t.name}</span>
+                    <i style={{ background: th.accent }} />
+                    <span className="small">{th.name}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="card" style={{ marginTop: "1rem" }}>
-              <div className="card__title">Sections</div>
-              <p className="muted small" style={{ marginTop: "-.3rem" }}>Reorder and toggle what appears on your site.</p>
+              <div className="card__title">{t("website.sectionsTitle")}</div>
+              <p className="muted small" style={{ marginTop: "-.3rem" }}>{t("website.sectionsDesc")}</p>
               <div className="wb__sections">
                 {draft.sections.map((s, i) => (
                   <div key={s.id} className={`wb__section ${s.visible ? "" : "is-off"}`}>
@@ -118,7 +120,7 @@ export default function WebsitePage() {
                     <b className="small" style={{ flex: 1 }}>{s.label}</b>
                     <button className="btn btn--ghost btn--sm" onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
                     <button className="btn btn--ghost btn--sm" onClick={() => moveSection(i, 1)} disabled={i === draft.sections.length - 1}>↓</button>
-                    <label className="wb__switch" title={s.visible ? "Hide" : "Show"}>
+                    <label className="wb__switch" title={s.visible ? t("common.hide") : t("common.show")}>
                       <input
                         type="checkbox"
                         checked={s.visible}
@@ -135,7 +137,7 @@ export default function WebsitePage() {
           {/* live preview */}
           <div className="card" style={{ alignSelf: "start", position: "sticky", top: 74, padding: "1rem" }}>
             <div className="row row--between" style={{ marginBottom: ".6rem" }}>
-              <div className="card__title" style={{ margin: 0 }}>Live preview</div>
+              <div className="card__title" style={{ margin: 0 }}>{t("website.livePreview")}</div>
               <span className="muted small">{draft.template} · {THEMES.find((t) => t.id === draft.theme)?.name}</span>
             </div>
             <WebsitePreview settings={draft} />
@@ -180,7 +182,8 @@ export default function WebsitePage() {
 /* ---------------- live preview ---------------- */
 
 function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
-  const theme = THEMES.find((t) => t.id === settings.theme) ?? THEMES[0];
+  const { t } = useTranslation();
+  const theme = THEMES.find((th) => th.id === settings.theme) ?? THEMES[0];
   const visible = settings.sections.filter((s) => s.visible).map((s) => s.key);
   const serif = settings.template === "elegant";
   const tall = settings.template === "social";
@@ -202,7 +205,7 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
   const hours = demo
     ? ["Mon–Thu · 7:00 – 18:00", "Fri · 7:00 – 19:00", "Sat–Sun · 8:00 – 16:00"]
     : ["Mon–Fri · 9:00 – 17:00", "Sat–Sun · Closed"];
-  const address = demo ? "142 Atlantic Ave, Brooklyn, NY 11201" : biz?.locations[0] ?? "Add your address";
+  const address = demo ? "142 Atlantic Ave, Brooklyn, NY 11201" : biz?.locations[0] ?? t("website.pvAddAddress");
 
   const { data: liveReviews = [] } = useQuery({ queryKey: ["reviews"], queryFn: apiGetReviews });
   const reviews = liveReviews.slice(0, 3).map((r) => ({
@@ -216,7 +219,7 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
       {visible.includes("navigation") && (
         <div className="wpv__nav">
           <b>☀️ {name}</b>
-          <span className="small">{demo ? "Menu · Hours · Visit" : "Services · Hours · Contact"}</span>
+          <span className="small">{demo ? t("website.pvNavDemo") : t("website.pvNav")}</span>
         </div>
       )}
 
@@ -236,14 +239,14 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
 
       {visible.includes("actions") && (
         <div className="wpv__row">
-          <span className="wpv__btn" style={{ background: theme.accent, color: "#fff" }}>{demo ? "Order ahead" : "Get in touch"}</span>
-          <span className="wpv__btn" style={{ border: `1.5px solid ${theme.accent}` }}>Get directions</span>
+          <span className="wpv__btn" style={{ background: theme.accent, color: "#fff" }}>{demo ? t("website.pvOrderAhead") : t("website.pvGetInTouch")}</span>
+          <span className="wpv__btn" style={{ border: `1.5px solid ${theme.accent}` }}>{t("website.pvGetDirections")}</span>
         </div>
       )}
 
       {visible.includes("services") && (
         <div className="wpv__block">
-          <b>Services</b>
+          <b>{t("website.pvServices")}</b>
           <div className="wpv__list small">
             {services.map((s) => <span key={s}>{s}</span>)}
           </div>
@@ -252,7 +255,7 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
 
       {visible.includes("reviews") && reviews.length > 0 && (
         <div className="wpv__block">
-          <b>What people say</b>
+          <b>{t("website.pvWhatPeopleSay")}</b>
           {reviews.map((r) => (
             <div key={r.name} className="wpv__review">
               <Stars rating={r.stars} />
@@ -264,7 +267,7 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
 
       {visible.includes("hours") && (
         <div className="wpv__block">
-          <b>Hours</b>
+          <b>{t("website.pvHours")}</b>
           <div className="wpv__list small">
             {hours.map((h) => <span key={h}>{h}</span>)}
           </div>
@@ -277,7 +280,7 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
 
       {visible.includes("faq") && (
         <div className="wpv__block">
-          <b>Questions</b>
+          <b>{t("website.pvQuestions")}</b>
           <div className="wpv__list small">
             {faqs.map((f) => <span key={f}>{f}</span>)}
           </div>
@@ -286,17 +289,17 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
 
       {visible.includes("contact") && (
         <div className="wpv__block">
-          <b>Contact</b>
-          <div className="wpv__fakeInput small">Your name</div>
-          <div className="wpv__fakeInput small">Email</div>
-          <div className="wpv__fakeInput small" style={{ height: 34 }}>Message</div>
+          <b>{t("website.pvContact")}</b>
+          <div className="wpv__fakeInput small">{t("website.pvYourName")}</div>
+          <div className="wpv__fakeInput small">{t("common.email")}</div>
+          <div className="wpv__fakeInput small" style={{ height: 34 }}>{t("website.pvMessage")}</div>
         </div>
       )}
 
       {visible.includes("blog") && (
         <div className="wpv__block">
-          <b>Blog</b>
-          <div className="wpv__list small"><span>{demo ? "New single-origin: Ethiopia Guji →" : `Latest news from ${name} →`}</span></div>
+          <b>{t("website.pvBlog")}</b>
+          <div className="wpv__list small"><span>{demo ? "New single-origin: Ethiopia Guji →" : t("website.pvBlogLatest", { name })}</span></div>
         </div>
       )}
 
@@ -326,6 +329,7 @@ function WebsitePreview({ settings }: { settings: WebsiteSettings }) {
 /* ---------------- publish tab ---------------- */
 
 function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K extends keyof WebsiteSettings>(k: K, v: WebsiteSettings[K]) => void }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [domainInput, setDomainInput] = useState(draft.customDomain);
   const [verifying, setVerifying] = useState(false);
@@ -340,8 +344,8 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
       <div>
         {/* web address */}
         <div className="card">
-          <div className="card__title">Web address</div>
-          <p className="muted small" style={{ marginTop: "-.3rem" }}>The address we give you, and whether search engines may list it.</p>
+          <div className="card__title">{t("website.webAddress")}</div>
+          <p className="muted small" style={{ marginTop: "-.3rem" }}>{t("website.webAddressDesc")}</p>
           <div className="row" style={{ gap: ".5rem" }}>
             <input className="input" style={{ flex: 1 }} value={draft.subdomain} onChange={(e) => update("subdomain", e.target.value.replace(/[^a-z0-9-]/g, ""))} />
             <span className="muted small">.megaboa.site</span>
@@ -349,27 +353,27 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
           <div className="row row--between" style={{ marginTop: ".8rem" }}>
             <div>
               <b className="small">{siteUrl}</b>
-              <div className="muted small">{draft.indexingEnabled ? "Search engines may list this site" : "Hidden from search engines"}</div>
+              <div className="muted small">{draft.indexingEnabled ? t("website.indexingOn") : t("website.indexingOff")}</div>
             </div>
             <label className="row small" style={{ gap: ".4rem", cursor: "pointer" }}>
               <input type="checkbox" checked={draft.indexingEnabled} style={{ accentColor: "var(--brand)" }} onChange={(e) => update("indexingEnabled", e.target.checked)} />
-              Allow indexing
+              {t("website.allowIndexing")}
             </label>
           </div>
         </div>
 
         {/* custom domain */}
         <div className="card" style={{ marginTop: "1rem" }}>
-          <div className="card__title">Your own domain</div>
-          <p className="muted small" style={{ marginTop: "-.3rem" }}>Use a domain you own instead of the address we provide.</p>
+          <div className="card__title">{t("website.ownDomain")}</div>
+          <p className="muted small" style={{ marginTop: "-.3rem" }}>{t("website.ownDomainDesc")}</p>
           {draft.domainVerified ? (
             <div className="row row--between">
               <div>
-                <b className="small" style={{ color: "var(--ds-main-green-dark)" }}>✓ {draft.customDomain} connected</b>
-                <div className="muted small">TLS certificate active · auto-renews</div>
+                <b className="small" style={{ color: "var(--ds-main-green-dark)" }}>{t("website.domainConnected", { domain: draft.customDomain })}</b>
+                <div className="muted small">{t("website.tlsActive")}</div>
               </div>
-              <button className="btn btn--ghost btn--sm" onClick={() => { update("domainVerified", false); update("customDomain", ""); setDomainInput(""); toast("Domain disconnected"); }}>
-                Disconnect
+              <button className="btn btn--ghost btn--sm" onClick={() => { update("domainVerified", false); update("customDomain", ""); setDomainInput(""); toast(t("website.toastDomainDisconnected")); }}>
+                {t("website.disconnect")}
               </button>
             </div>
           ) : (
@@ -385,15 +389,15 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
                       setVerifying(false);
                       update("customDomain", domainInput.trim());
                       update("domainVerified", true);
-                      toast("Domain verified — certificate issued ✓");
+                      toast(t("website.toastDomainVerified"));
                     }, 1200);
                   }}
                 >
-                  {verifying ? "Verifying CNAME…" : "Verify domain"}
+                  {verifying ? t("website.verifyingCname") : t("website.verifyDomain")}
                 </button>
               </div>
               <div className="wb__dns small muted" style={{ marginTop: ".7rem" }}>
-                <b>Point your DNS:</b> add a CNAME record <code>www → sites.megaboa.io</code>, then verify. We issue the TLS certificate automatically.
+                <b>{t("website.dnsTitle")}</b> {t("website.dnsBody1")} <code>www → sites.megaboa.io</code>{t("website.dnsBody2")}
               </div>
             </>
           )}
@@ -401,22 +405,22 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
 
         {/* SEO */}
         <div className="card" style={{ marginTop: "1rem" }}>
-          <div className="card__title">On Google</div>
+          <div className="card__title">{t("website.onGoogle")}</div>
           <p className="muted small" style={{ marginTop: "-.3rem" }}>
-            What people read about your website in the search results. Leave them empty and we build them from your Google profile.
+            {t("website.onGoogleDesc")}
           </p>
           <div className="field">
-            <label>Title</label>
+            <label>{t("website.labelTitle")}</label>
             <input className="input" value={draft.metaTitle} onChange={(e) => update("metaTitle", e.target.value)} />
-            <div className={`wb__seoCounter ${titleOver ? "is-over" : ""}`}>{draft.metaTitle.length} characters — Google cuts it around 60</div>
+            <div className={`wb__seoCounter ${titleOver ? "is-over" : ""}`}>{t("website.titleCounter", { n: draft.metaTitle.length })}</div>
           </div>
           <div className="field">
-            <label>Description</label>
+            <label>{t("website.labelDescription")}</label>
             <textarea className="textarea" rows={3} value={draft.metaDescription} onChange={(e) => update("metaDescription", e.target.value)} />
-            <div className={`wb__seoCounter ${descOver ? "is-over" : ""}`}>{draft.metaDescription.length} characters — Google cuts it around 160</div>
+            <div className={`wb__seoCounter ${descOver ? "is-over" : ""}`}>{t("website.descCounter", { n: draft.metaDescription.length })}</div>
           </div>
           <div className="field">
-            <label>Custom head code</label>
+            <label>{t("website.labelHeadCode")}</label>
             <textarea className="textarea" rows={3} value={draft.customHead} onChange={(e) => update("customHead", e.target.value)} placeholder="<!-- analytics, verification tags -->" style={{ fontFamily: "monospace", fontSize: 12.5 }} />
           </div>
         </div>
@@ -426,26 +430,26 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
       <div>
         <div className="card" style={{ alignSelf: "start" }}>
           <div className="row row--between">
-            <div className="card__title" style={{ margin: 0 }}>Search Console</div>
-            <span className="badge badge--green">Connected</span>
+            <div className="card__title" style={{ margin: 0 }}>{t("website.searchConsole")}</div>
+            <span className="badge badge--green">{t("website.connected")}</span>
           </div>
-          <p className="muted small" style={{ marginTop: "-.2rem" }}>Last 30 days on <b>{siteUrl}</b>.</p>
+          <p className="muted small" style={{ marginTop: "-.2rem" }}>{t("website.last30")} <b>{siteUrl}</b>.</p>
 
           <div className="wb__statGrid">
-            <div className="wb__stat"><span className="muted small">Clicks</span><div><b>{stats.totalClicks}</b></div></div>
-            <div className="wb__stat"><span className="muted small">Impressions</span><div><b>{stats.totalImpressions.toLocaleString()}</b></div></div>
-            <div className="wb__stat"><span className="muted small">Avg. position</span><div><b>{stats.avgPosition}</b></div></div>
+            <div className="wb__stat"><span className="muted small">{t("website.statClicks")}</span><div><b>{stats.totalClicks}</b></div></div>
+            <div className="wb__stat"><span className="muted small">{t("website.statImpressions")}</span><div><b>{stats.totalImpressions.toLocaleString()}</b></div></div>
+            <div className="wb__stat"><span className="muted small">{t("website.statAvgPosition")}</span><div><b>{stats.avgPosition}</b></div></div>
           </div>
 
-          <div className="wb__spark" title="Daily clicks">
+          <div className="wb__spark" title={t("website.dailyClicks")}>
             {stats.clicks.map((c, i) => (
               <i key={i} style={{ height: `${(c / Math.max(...stats.clicks)) * 100}%` }} />
             ))}
           </div>
 
-          <div className="card__title" style={{ marginTop: "1rem" }}>Top queries</div>
+          <div className="card__title" style={{ marginTop: "1rem" }}>{t("website.topQueries")}</div>
           <table className="ct__table">
-            <thead><tr><th>Query</th><th>Clicks</th><th>Impr.</th><th>Position</th></tr></thead>
+            <thead><tr><th>{t("website.thQuery")}</th><th>{t("website.statClicks")}</th><th>{t("website.thImpr")}</th><th>{t("website.thPosition")}</th></tr></thead>
             <tbody>
               {stats.queries.map((q) => (
                 <tr key={q.q}><td>{q.q}</td><td>{q.clicks}</td><td>{q.impr}</td><td>{q.pos}</td></tr>
@@ -453,9 +457,9 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
             </tbody>
           </table>
 
-          <div className="card__title" style={{ marginTop: "1rem" }}>Top pages</div>
+          <div className="card__title" style={{ marginTop: "1rem" }}>{t("website.topPages")}</div>
           <table className="ct__table">
-            <thead><tr><th>Page</th><th>Clicks</th><th>Impr.</th><th>Position</th></tr></thead>
+            <thead><tr><th>{t("website.thPage")}</th><th>{t("website.statClicks")}</th><th>{t("website.thImpr")}</th><th>{t("website.thPosition")}</th></tr></thead>
             <tbody>
               {stats.pages.map((p) => (
                 <tr key={p.p}><td>{p.p}</td><td>{p.clicks}</td><td>{p.impr}</td><td>{p.pos}</td></tr>
@@ -465,13 +469,13 @@ function PublishTab({ draft, update }: { draft: WebsiteSettings; update: <K exte
         </div>
 
         <div className="card" style={{ marginTop: "1rem" }}>
-          <div className="card__title">Site checks</div>
+          <div className="card__title">{t("website.siteChecks")}</div>
           <div className="row" style={{ gap: ".5rem" }}>
-            <button className="btn btn--soft btn--sm" onClick={() => toast("Speed check: 94/100 — great!")}>Check Speed</button>
-            <button className="btn btn--soft btn--sm" onClick={() => toast("Schema check: LocalBusiness ✓")}>Check Schema</button>
+            <button className="btn btn--soft btn--sm" onClick={() => toast(t("website.checkSpeedToast"))}>{t("website.checkSpeed")}</button>
+            <button className="btn btn--soft btn--sm" onClick={() => toast(t("website.checkSchemaToast"))}>{t("website.checkSchema")}</button>
           </div>
           <p className="muted small" style={{ marginTop: ".6rem" }}>
-            Search Console works on your own domain — connect a custom domain above for full property data.
+            {t("website.scNote")}
           </p>
         </div>
       </div>

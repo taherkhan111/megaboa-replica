@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 /* ---------------- Toast ---------------- */
 
@@ -36,9 +37,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 /* ---------------- Stars ---------------- */
 
 export function Stars({ rating, max = 5 }: { rating: number; max?: number }) {
+  const { t } = useTranslation();
   const normalized = max === 10 ? Math.round(rating / 2) : rating;
   return (
-    <span className="stars" aria-label={`${rating} of ${max}`}>
+    <span className="stars" aria-label={t("common.starsAria", { rating, max })}>
       {"★".repeat(normalized)}
       <span className="stars--muted">{"★".repeat(Math.max(0, 5 - normalized))}</span>
     </span>
@@ -78,6 +80,7 @@ export function Avatar({ name }: { name: string }) {
 /* ---------------- Spinner ---------------- */
 
 export function Spinner({ label }: { label?: string }) {
+  const { t } = useTranslation();
   return (
     <div className="row" style={{ justifyContent: "center", padding: "2.5rem 0", color: "var(--ds-primary-50)" }}>
       <span
@@ -91,7 +94,7 @@ export function Spinner({ label }: { label?: string }) {
           animation: "spin 0.7s linear infinite",
         }}
       />
-      <span className="small">{label ?? "Loading…"}</span>
+      <span className="small">{label ?? t("common.loading")}</span>
       <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>
   );

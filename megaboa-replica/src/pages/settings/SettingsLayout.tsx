@@ -1,26 +1,28 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../store/auth";
 import { useToast } from "../../components/ui";
+import { useTranslation } from "react-i18next";
 
 /**
  * Settings shell: sub-navigation side bar (mirrors the real app's
  * subNavigationSideBar) + the active section rendered by the nested route.
  */
 
-const ITEMS: { to: string; label: string; end?: boolean }[] = [
-  { to: "/settings/limits", label: "Limits" },
-  { to: "/settings/locations", label: "Locations" },
-  { to: "/settings/billing", label: "Billing" },
-  { to: "/settings/account", label: "Account" },
-  { to: "/settings/qr-code", label: "QR Code" },
-  { to: "/settings/integrations", label: "Integrations" },
-  { to: "/settings/notifications", label: "Notifications" },
-  { to: "/settings/history", label: "History" },
-  { to: "/settings/automate", label: "Automate" },
-  { to: "/settings/team", label: "Team" },
+const ITEMS: { to: string; labelKey: string; end?: boolean }[] = [
+  { to: "/settings/limits", labelKey: "settings.limits" },
+  { to: "/settings/locations", labelKey: "settings.locations" },
+  { to: "/settings/billing", labelKey: "settings.billing" },
+  { to: "/settings/account", labelKey: "settings.account" },
+  { to: "/settings/qr-code", labelKey: "settings.qrCode" },
+  { to: "/settings/integrations", labelKey: "settings.integrations" },
+  { to: "/settings/notifications", labelKey: "settings.notifications" },
+  { to: "/settings/history", labelKey: "settings.history" },
+  { to: "/settings/automate", labelKey: "settings.automate" },
+  { to: "/settings/team", labelKey: "settings.team" },
 ];
 
 export default function SettingsLayout() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const toast = useToast();
   const logout = useAuth((s) => s.logout);
@@ -28,7 +30,7 @@ export default function SettingsLayout() {
   return (
     <div className="stg">
       <aside className="stg__nav">
-        <div className="stg__navTitle">Settings</div>
+        <div className="stg__navTitle">{t("settings.title")}</div>
         <nav className="stg__links">
           {ITEMS.map((item) => (
             <NavLink
@@ -37,7 +39,7 @@ export default function SettingsLayout() {
               end={item.end}
               className={({ isActive }) => `stg__link ${isActive ? "is-active" : ""}`}
             >
-              {item.label}
+              {t(item.labelKey)}
             </NavLink>
           ))}
         </nav>
@@ -45,11 +47,11 @@ export default function SettingsLayout() {
           className="stg__link stg__logout"
           onClick={() => {
             logout();
-            toast("Logged out");
+            toast(t("settings.loggedOut"));
             navigate("/login", { replace: true });
           }}
         >
-          Log out
+          {t("nav.logout")}
         </button>
       </aside>
 

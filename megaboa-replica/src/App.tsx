@@ -3,6 +3,7 @@ import { Navigate, Outlet, createBrowserRouter } from "react-router-dom";
 import { useAuth } from "./store/auth";
 import AppShell from "./components/AppShell";
 import { Spinner } from "./components/ui";
+import { useTranslation } from "react-i18next";
 
 /**
  * Route-level code splitting: every page is its own chunk. The fallback
@@ -85,7 +86,10 @@ function RequireBusiness() {
 }
 
 function NotFound() {
-  return <SectionPlaceholder title="Page not found" phase="—" description="This route does not exist." />;
+  const { t } = useTranslation();
+  return (
+    <SectionPlaceholder title={t("common.pageNotFound")} phase="—" description={t("common.pageNotFoundDesc")} />
+  );
 }
 
 

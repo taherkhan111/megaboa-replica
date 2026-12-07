@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { apiGetLimits } from "../../lib/settingsApi";
 import type { MonthlyUsage, PlanDef } from "../../types";
@@ -11,11 +12,17 @@ import { Spinner } from "../../components/ui";
  * to History. Quotas come from the active plan; usage is per business.
  */
 
-const CARDS: { key: keyof MonthlyUsage; title: string; leftLabel: string; usedLabel: string; info: string }[] = [
-  { key: "sms", title: "SMS", leftLabel: "SMS left", usedLabel: "Sent", info: "This value resets every month on the 1st." },
-  { key: "email", title: "Email", leftLabel: "Email left", usedLabel: "Sent", info: "This value resets every month on the 1st." },
-  { key: "whatsapp", title: "WhatsApp", leftLabel: "WhatsApp left", usedLabel: "Sent", info: "This value resets every month on the 1st." },
-  { key: "aiTokens", title: "AI Tokens", leftLabel: "AI Tokens left", usedLabel: "Used", info: "This value resets every month on the 1st." },
+const CARDS: {
+  key: keyof MonthlyUsage;
+  titleKey: string;
+  leftKey: string;
+  usedKey: string;
+  infoKey: string;
+}[] = [
+  { key: "sms", titleKey: "setLimits.smsTitle", leftKey: "setLimits.smsLeft", usedKey: "setLimits.sent", infoKey: "setLimits.resetsInfo" },
+  { key: "email", titleKey: "setLimits.emailTitle", leftKey: "setLimits.emailLeft", usedKey: "setLimits.sent", infoKey: "setLimits.resetsInfo" },
+  { key: "whatsapp", titleKey: "setLimits.whatsappTitle", leftKey: "setLimits.whatsappLeft", usedKey: "setLimits.sent", infoKey: "setLimits.resetsInfo" },
+  { key: "aiTokens", titleKey: "setLimits.aiTitle", leftKey: "setLimits.aiLeft", usedKey: "setLimits.used", infoKey: "setLimits.resetsInfo" },
 ];
 
 function quotaFor(plan: PlanDef, key: keyof MonthlyUsage): number {
@@ -28,16 +35,17 @@ function format(n: number): string {
 }
 
 export default function LimitsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data, isLoading } = useQuery({ queryKey: ["settings", "limits"], queryFn: apiGetLimits });
 
-  if (isLoading || !data) return <Spinner label="Loading limits…" />;
+  if (isLoading || !data) return <Spinner label={t("setLimits.loading")} />;
 
   const { usage, plan } = data;
 
   return (
     <div>
-      <PageHead title="Monthly Limits" description={`Usage included in your ${plan.name}. Every value resets on the 1st of the month.`} />
+      <PageHead title={t("setLimits.title")} description={t("setLimits.desc", { plan: plan.name })} />
 
       <div className="grid grid--2" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
         {CARDS.map((card) => {
@@ -49,7 +57,7 @@ export default function LimitsPage() {
           return (
             <div className="card" key={card.key}>
               <div className="row row--between">
-                <div className="card__title" style={{ margin: 0 }}>{card.title}</div>
+                <div className="card__title" style={{ margin: 0 }}>{t(card.titleKey)}</div>
                 <span className={`badge ${percent >= 90 ? "badge--red" : percent >= 70 ? "badge--brand" : "badge--green"}`}>
                   {percent}%
                 </span>
@@ -57,7 +65,7 @@ export default function LimitsPage() {
 
               <div style={{ margin: ".8rem 0 .35rem" }}>
                 <span style={{ fontSize: 26, fontWeight: 800 }}>{format(left)}</span>
-                <span className="muted small" style={{ marginLeft: 6 }}>{card.leftLabel}</span>
+                <span className="muted small" style={{ marginLeft: 6 }}>{t(card.leftKey)}</span>
               </div>
 
               <div className="lm__track">
@@ -65,11 +73,11 @@ export default function LimitsPage() {
               </div>
 
               <div className="row row--between small muted" style={{ marginTop: ".4rem" }}>
-                <span>Monthly Usage · {format(used)} {card.usedLabel}</span>
-                <span>Provided {format(quota)}</span>
+                <span>{t("setLimits.monthlyUsage")} · {format(used)} {t(card.usedKey)}</span>
+                <span>{t("setLimits.provided")} {format(quota)}</span>
               </div>
 
-              <p className="small muted" style={{ marginTop: ".7rem" }}>{card.info}</p>
+              <p className="small muted" style={{ marginTop: ".7rem" }}>{t(card.infoKey)}</p>
             </div>
           );
         })}
@@ -77,12 +85,12 @@ export default function LimitsPage() {
 
       <div className="card" style={{ marginTop: "1rem", display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 260 }}>
-          <div className="card__title" style={{ margin: 0 }}>Track Your Usage</div>
+          <div className="card__title" style={{ margin: 0 }}>{t("setLimits.trackTitle")}</div>
           <p className="small muted" style={{ marginTop: ".3rem" }}>
-            Want to see how your limits are being used? Visit the History section for a detailed breakdown of your usage, including AI Tokens.
+            {t("setLimits.trackDesc")}
           </p>
         </div>
-        <button className="btn btn--brand" onClick={() => navigate("/settings/history")}>Go to History</button>
+        <button className="btn btn--brand" onClick={() => navigate("/settings/history")}>{t("setLimits.goHistory")}</button>
       </div>
 
       <style>{`

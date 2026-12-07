@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetEmployees } from "../lib/peopleApi";
 import { PERIODS, type PeriodId } from "../data/seedPeople";
 import { Spinner, useToast } from "../components/ui";
@@ -7,9 +8,9 @@ import { Spinner, useToast } from "../components/ui";
 type SortKey = "visits" | "reviews" | "conversion";
 
 const SORTS: { id: SortKey; label: string }[] = [
-  { id: "visits", label: "Visits" },
-  { id: "reviews", label: "Reviews" },
-  { id: "conversion", label: "Conversion Rate" },
+  { id: "visits", label: "leaderboard.sortVisits" },
+  { id: "reviews", label: "leaderboard.sortReviews" },
+  { id: "conversion", label: "leaderboard.sortConversion" },
 ];
 
 export interface RankRow {
@@ -50,6 +51,7 @@ export function computeLeaderboard(
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 export default function LeaderboardPage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const { data: employees = [], isLoading } = useQuery({ queryKey: ["employees"], queryFn: apiGetEmployees });
   const [period, setPeriod] = useState<PeriodId>("month");
@@ -58,20 +60,20 @@ export default function LeaderboardPage() {
   const factor = PERIODS.find((p) => p.id === period)?.factor ?? 1;
   const rows = useMemo(() => computeLeaderboard(employees, factor, sort), [employees, factor, sort]);
 
-  if (isLoading) return <Spinner label="Loading leaderboard…" />;
+  if (isLoading) return <Spinner label={t("leaderboard.loading")} />;
 
   return (
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Leaderboard</h1>
-          <p className="muted">Rank your team by visits, attributed reviews or conversion rate — internal or public.</p>
+          <h1 style={{ fontSize: 26 }}>{t("leaderboard.title")}</h1>
+          <p className="muted">{t("leaderboard.desc")}</p>
         </div>
         <div className="row">
-          <button className="btn btn--ghost" onClick={() => { navigator.clipboard?.writeText(`${location.origin}/preview/leaderboard`); toast("Public leaderboard link copied"); }}>
-            Copy public link
+          <button className="btn btn--ghost" onClick={() => { navigator.clipboard?.writeText(`${location.origin}/preview/leaderboard`); toast(t("leaderboard.linkCopied")); }}>
+            {t("leaderboard.copyPublicLink")}
           </button>
-          <a className="btn btn--soft" href="/preview/leaderboard" target="_blank" rel="noreferrer">Open public view ↗</a>
+          <a className="btn btn--soft" href="/preview/leaderboard" target="_blank" rel="noreferrer">{t("leaderboard.openPublicView")}</a>
         </div>
       </div>
 
@@ -83,10 +85,10 @@ export default function LeaderboardPage() {
         ))}
       </div>
       <div className="row wrap" style={{ gap: "0.5rem", marginBottom: "1rem" }}>
-        <span className="muted small" style={{ marginRight: "0.3rem" }}>Rank by:</span>
+        <span className="muted small" style={{ marginRight: "0.3rem" }}>{t("leaderboard.rankBy")}</span>
         {SORTS.map((s) => (
           <button key={s.id} className={`ct__tag ${sort === s.id ? "is-active" : ""}`} onClick={() => setSort(s.id)}>
-            {s.label}
+            {t(s.label)}
           </button>
         ))}
       </div>
@@ -94,14 +96,14 @@ export default function LeaderboardPage() {
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
         <table className="ct__table">
           <thead>
-            <tr><th style={{ width: 60 }}>Rank</th><th>Employee</th><th>Visits</th><th>Attributed reviews</th><th>Conversion rate</th></tr>
+            <tr><th style={{ width: 60 }}>{t("leaderboard.colRank")}</th><th>{t("leaderboard.colEmployee")}</th><th>{t("leaderboard.colVisits")}</th><th>{t("leaderboard.colAttributed")}</th><th>{t("leaderboard.conversionRate")}</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.name}>
                 <td style={{ fontSize: 18 }}>{r.rank <= 3 ? MEDALS[r.rank - 1] : `#${r.rank}`}</td>
                 <td>
-                  <b>{r.name}</b> {!r.active && <span className="badge">Inactive</span>}
+                  <b>{r.name}</b> {!r.active && <span className="badge">{t("leaderboard.inactive")}</span>}
                   <div className="muted small">{r.role}</div>
                 </td>
                 <td>{r.visits}</td>
@@ -119,7 +121,7 @@ export default function LeaderboardPage() {
       </div>
 
       <p className="muted small" style={{ marginTop: "0.7rem" }}>
-        Counts scale with the selected period (all-time figures are the source of truth in this demo).
+        {t("leaderboard.countsNote")}
       </p>
 
       <style>{`

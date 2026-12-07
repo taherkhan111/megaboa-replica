@@ -1,0 +1,21 @@
+{
+  "title": "Límites mensuales",
+  "desc": "Uso incluido en tu {{plan}}. Cada valor se restablece el día 1 de cada mes.",
+  "loading": "Cargando límites…",
+  "smsTitle": "SMS",
+  "emailTitle": "Correo electrónico",
+  "whatsappTitle": "WhatsApp",
+  "aiTitle": "Tokens de IA",
+  "smsLeft": "SMS restantes",
+  "emailLeft": "Correos restantes",
+  "whatsappLeft": "WhatsApp restantes",
+  "aiLeft": "Tokens de IA restantes",
+  "sent": "Enviados",
+  "used": "Usados",
+  "resetsInfo": "Este valor se restablece cada mes el día 1.",
+  "monthlyUsage": "Uso mensual",
+  "provided": "Incluido",
+  "trackTitle": "Controla tu uso",
+  "trackDesc": "¿Quieres ver cómo se están usando tus límites? Visita la sección de historial para obtener un desglose detallado de tu uso, incluidos los tokens de IA.",
+  "goHistory": "Ir al historial"
+}

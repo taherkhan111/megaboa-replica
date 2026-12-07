@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../store/auth";
 import { mockGoogleAccounts, mockGoogleLocations } from "../lib/coreApi";
 
@@ -8,6 +9,7 @@ const LOCATION_CITIES = mockGoogleLocations.map((l) => l.split(" — ").pop() ??
 
 export default function ChooseBusinessPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { businesses, selectBusiness, addBusiness, session, logout } = useAuth();
 
   const [adding, setAdding] = useState(false);
@@ -20,8 +22,8 @@ export default function ChooseBusinessPage() {
   async function submitAdd(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (name.trim().length < 2) return setError("Enter your business name.");
-    if (cities.length === 0) return setError("Select at least one location.");
+    if (name.trim().length < 2) return setError(t("onboarding.enterBusinessName"));
+    if (cities.length === 0) return setError(t("onboarding.selectLocationError"));
     const fullName = name.trim();
     try {
       const id = await addBusiness(
@@ -33,7 +35,7 @@ export default function ChooseBusinessPage() {
       selectBusiness(id);
       navigate("/home", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("onboarding.somethingWentWrong"));
     }
   }
 
@@ -41,8 +43,8 @@ export default function ChooseBusinessPage() {
     <div className="choose">
       <div className="choose__inner">
         <div className="onb__brand">MEGABOA</div>
-        <h1>Select your Business</h1>
-        <p className="muted">You can switch businesses at any time from the top bar.</p>
+        <h1>{t("onboarding.selectBusinessTitle")}</h1>
+        <p className="muted">{t("onboarding.selectBusinessDesc")}</p>
 
         <div className="choose__grid">
           {businesses.map((b) => (
@@ -59,7 +61,7 @@ export default function ChooseBusinessPage() {
                 <div style={{ fontWeight: 700 }}>{b.name}</div>
                 <div className="muted small">{b.category}</div>
                 <div className="small" style={{ color: "var(--brand-dark)" }}>
-                  {b.locations.length} location{b.locations.length > 1 ? "s" : ""}
+                  {t("onboarding.locations", { count: b.locations.length })}
                 </div>
               </div>
               <span className="choose__arrow">→</span>
@@ -69,7 +71,7 @@ export default function ChooseBusinessPage() {
           {!adding && (
             <button className="choose__card choose__card--add" onClick={() => setAdding(true)}>
               <div className="choose__avatar choose__avatar--add">+</div>
-              <div style={{ fontWeight: 700 }}>Add another business</div>
+              <div style={{ fontWeight: 700 }}>{t("onboarding.addBusiness")}</div>
             </button>
           )}
         </div>
@@ -77,35 +79,35 @@ export default function ChooseBusinessPage() {
         {adding && (
           <form className="choose__form" onSubmit={submitAdd}>
             <div className="row row--between">
-              <h2 style={{ fontSize: 17, margin: 0 }}>New business</h2>
+              <h2 style={{ fontSize: 17, margin: 0 }}>{t("onboarding.newBusinessTitle")}</h2>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setAdding(false); setError(""); }}>
-                Cancel
+                {t("common.cancel")}
               </button>
             </div>
 
             <div className="field">
-              <label>Business name</label>
+              <label>{t("onboarding.businessNameLabel")}</label>
               <input
                 className="input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Joe's Pizza"
+                placeholder={t("onboarding.namePlaceholder")}
                 autoFocus
               />
             </div>
 
             <div className="field">
-              <label>Category (optional)</label>
+              <label>{t("onboarding.categoryLabel")}</label>
               <input
                 className="input"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Restaurant"
+                placeholder={t("onboarding.categoryPlaceholder")}
               />
             </div>
 
             <div className="field">
-              <label>Google account</label>
+              <label>{t("onboarding.googleAccountLabel")}</label>
               <select className="select" value={googleAccount} onChange={(e) => setGoogleAccount(e.target.value)}>
                 {mockGoogleAccounts.map((a) => (
                   <option key={a} value={a}>{a}</option>
@@ -114,7 +116,7 @@ export default function ChooseBusinessPage() {
             </div>
 
             <div className="field">
-              <label>Locations</label>
+              <label>{t("onboarding.locationsLabel")}</label>
               <div className="choose__locs">
                 {LOCATION_CITIES.map((city) => {
                   const on = cities.includes(city);
@@ -125,7 +127,7 @@ export default function ChooseBusinessPage() {
                         checked={on}
                         onChange={() => setCities(on ? cities.filter((c) => c !== city) : [...cities, city])}
                       />
-                      <span>{name.trim() || "New Business"} — {city}</span>
+                      <span>{name.trim() || t("onboarding.newBusinessFallback")} — {city}</span>
                     </label>
                   );
                 })}
@@ -135,9 +137,9 @@ export default function ChooseBusinessPage() {
             {error && <p className="onb__error">{error}</p>}
 
             <p className="muted small" style={{ margin: 0 }}>
-              New businesses start with an empty dashboard — no demo reviews, website or profile content.
+              {t("onboarding.newBusinessHint")}
             </p>
-            <button className="btn btn--brand" type="submit">Create business →</button>
+            <button className="btn btn--brand" type="submit">{t("onboarding.createBusiness")}</button>
           </form>
         )}
 
@@ -150,7 +152,7 @@ export default function ChooseBusinessPage() {
               navigate("/login", { replace: true });
             }}
           >
-            Log out
+            {t("onboarding.logOut")}
           </button>
         </div>
       </div>

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../store/auth";
 import { mockGoogleAccounts, mockGoogleLocations } from "../lib/coreApi";
 
-const STEPS = ["Set your Password", "Add your first business", "Connect Google"] as const;
+const STEPS = ["onboarding.stepPassword", "onboarding.stepBusiness", "onboarding.stepGoogle"] as const;
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { session, addBusiness, selectBusiness, logout } = useAuth();
 
   const [step, setStep] = useState(0);
@@ -22,18 +24,18 @@ export default function OnboardingPage() {
     e.preventDefault();
     setError("");
     if (step === 0) {
-      if (password.length < 6) return setError("Password must be at least 6 characters.");
-      if (password !== confirm) return setError("Passwords do not match.");
+      if (password.length < 6) return setError(t("onboarding.passwordTooShort"));
+      if (password !== confirm) return setError(t("onboarding.passwordMismatch"));
       setStep(1);
     } else if (step === 1) {
-      if (businessName.trim().length < 2) return setError("Enter your business name.");
+      if (businessName.trim().length < 2) return setError(t("onboarding.enterBusinessName"));
       setStep(2);
     }
   }
 
   function finish() {
     if (!googleAccount || chosenLocations.length === 0) {
-      setError("Select your Google account and at least one location.");
+      setError(t("onboarding.selectGoogleLocationError"));
       return;
     }
     setBusy(true);
@@ -45,7 +47,7 @@ export default function OnboardingPage() {
         navigate("/", { replace: true });
       } catch (err) {
         setBusy(false);
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setError(err instanceof Error ? err.message : t("onboarding.somethingWentWrong"));
       }
     }, 800);
   }
@@ -60,67 +62,67 @@ export default function OnboardingPage() {
           {STEPS.map((label, i) => (
             <div key={label} className={`onb__step ${i === step ? "is-active" : ""} ${i < step ? "is-done" : ""}`}>
               <span className="onb__stepNum">{i < step ? "✓" : i + 1}</span>
-              <span className="onb__stepLabel">{label}</span>
+              <span className="onb__stepLabel">{t(label)}</span>
               {i < STEPS.length - 1 && <span className="onb__stepBar" />}
             </div>
           ))}
         </div>
 
         <p className="muted small" style={{ marginBottom: "1rem" }}>
-          Signed in as <b>{session?.email}</b>
+          {t("onboarding.signedInAs")} <b>{session?.email}</b>
         </p>
 
         {step === 0 && (
           <form onSubmit={next} className="onb__body">
-            <h2>Set your Password</h2>
+            <h2>{t(STEPS[0])}</h2>
             <div className="field">
-              <label>Password</label>
+              <label>{t("onboarding.passwordLabel")}</label>
               <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
             </div>
             <div className="field">
-              <label>Confirm password</label>
+              <label>{t("onboarding.confirmPasswordLabel")}</label>
               <input className="input" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             {error && <p className="onb__error">{error}</p>}
-            <button className="btn btn--brand" type="submit">Continue →</button>
+            <button className="btn btn--brand" type="submit">{t("onboarding.continueBtn")}</button>
           </form>
         )}
 
         {step === 1 && (
           <form onSubmit={next} className="onb__body">
-            <h2>Add your first business</h2>
+            <h2>{t(STEPS[1])}</h2>
             <div className="field">
-              <label>Business name</label>
+              <label>{t("onboarding.businessNameLabel")}</label>
               <input
                 className="input"
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="e.g. Sunny Café"
+                placeholder={t("onboarding.businessPlaceholder")}
                 autoFocus
               />
             </div>
             {error && <p className="onb__error">{error}</p>}
             <div className="row">
-              <button className="btn btn--ghost" type="button" onClick={() => setStep(0)}>← Back</button>
-              <button className="btn btn--brand" type="submit">Continue →</button>
+              <button className="btn btn--ghost" type="button" onClick={() => setStep(0)}>{t("onboarding.backBtn")}</button>
+              <button className="btn btn--brand" type="submit">{t("onboarding.continueBtn")}</button>
             </div>
           </form>
         )}
 
         {step === 2 && (
           <div className="onb__body">
-            <h2>Connect Google</h2>
-            <p className="muted small">Sign in with Google to sync your Business Profile, reviews and rankings.</p>
+            <h2>{t(STEPS[2])}</h2>
+            <p className="muted small">{t("onboarding.googleDesc")}</p>
 
             {!googleAccount ? (
               <button className="btn btn--ghost" style={{ marginTop: "0.8rem" }} onClick={() => setGoogleAccount(mockGoogleAccounts[0])}>
                 <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.8l7.8 6.1C12.3 13.8 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.4-4.1 7.1-10.2 7.1-17.4z"/><path fill="#FBBC05" d="M10.4 28.1a14.6 14.6 0 0 1 0-8.2l-7.8-6.1a23.5 23.5 0 0 0 0 20.4l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.5-2 15.4-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.8 2.3-6.4 0-11.7-4.3-13.6-10.2l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>
-                Sign in with Google
+                {t("onboarding.signInGoogle")}
               </button>
             ) : (
               <>
                 <p className="small" style={{ margin: "0.8rem 0 0.3rem" }}>
-                  <b>Select your account</b> — {googleAccount}
+                  <b>{t("onboarding.selectAccountLabel")}</b> — {googleAccount}
                 </p>
                 <div className="onb__locations">
                   {mockGoogleLocations.map((loc) => {
@@ -147,16 +149,16 @@ export default function OnboardingPage() {
             {error && <p className="onb__error">{error}</p>}
 
             <div className="row" style={{ marginTop: "1rem" }}>
-              <button className="btn btn--ghost" type="button" onClick={() => setStep(1)}>← Back</button>
+              <button className="btn btn--ghost" type="button" onClick={() => setStep(1)}>{t("onboarding.backBtn")}</button>
               <button className="btn btn--brand" type="button" onClick={finish} disabled={busy || !googleAccount || chosenLocations.length === 0}>
-                {busy ? "Connecting…" : "Finish setup →"}
+                {busy ? t("onboarding.connecting") : t("onboarding.finishSetup")}
               </button>
             </div>
           </div>
         )}
 
         <button className="login__link small" style={{ marginTop: "1.4rem", color: "var(--ds-primary-50)" }} onClick={logout}>
-          Log out
+          {t("onboarding.logOut")}
         </button>
       </div>
 

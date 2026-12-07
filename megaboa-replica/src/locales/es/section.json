@@ -1,0 +1,4 @@
+{
+  "comingIn": "{{title}} llega en {{phase}}",
+  "routeReadyDesc": "Esta ruta ya existe en la arquitectura de información de la réplica (coincide con la navegación de Megaboa), así que conectar la pantalla más adelante no requerirá reestructurar la app."
+}

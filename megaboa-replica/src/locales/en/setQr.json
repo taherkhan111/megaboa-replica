@@ -1,0 +1,17 @@
+{
+  "loading": "Loading QR code…",
+  "downloadedToast": "QR code downloaded",
+  "title": "QR Code",
+  "desc": "Turn every in-store visit into a review with a scannable code.",
+  "qrHelp": "Display this QR code in your business location to make it effortless for customers to leave a review simply by scanning it with their phone’s camera.",
+  "qrAlt": "Review QR code",
+  "reviewLink": "Review Link",
+  "kioskMode": "Kiosk Mode",
+  "kioskToast": "Kiosk mode opened in a new tab",
+  "downloadPng": "Download PNG",
+  "reviewLinkCopied": "Review link copied",
+  "canvaTitle": "Canva Template",
+  "canvaHelp": "Use our Canva template to create custom marketing materials featuring your QR code. Easily customize the design to match your brand and print it for in-store promotions.",
+  "openCanva": "Open Canva Template",
+  "canvaToast": "The Canva template opens in Canva in the real app."
+}

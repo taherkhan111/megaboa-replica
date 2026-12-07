@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   RADII,
   apiGetRankSnapshot,
@@ -29,13 +30,14 @@ const BUCKET_COLOR: Record<string, string> = {
 };
 
 const LEGEND = [
-  { key: "excellent", title: "Top Positions (1-3)", description: "Maximum visibility (60-70% of clicks)", color: BUCKET_COLOR.excellent },
-  { key: "good", title: "Strong Positions (4-10)", description: "High visibility (20-30% of clicks)", color: BUCKET_COLOR.good },
-  { key: "average", title: "Mid Positions (11-20)", description: "Limited visibility (5-10% of clicks)", color: BUCKET_COLOR.average },
-  { key: "poor", title: "Lower Positions (21+)", description: "Low visibility (2-3% of clicks)", color: BUCKET_COLOR.poor },
+  { key: "excellent", titleKey: "legendExcellentTitle", shortKey: "legendExcellentShort", descriptionKey: "legendExcellentDesc", color: BUCKET_COLOR.excellent },
+  { key: "good", titleKey: "legendGoodTitle", shortKey: "legendGoodShort", descriptionKey: "legendGoodDesc", color: BUCKET_COLOR.good },
+  { key: "average", titleKey: "legendAverageTitle", shortKey: "legendAverageShort", descriptionKey: "legendAverageDesc", color: BUCKET_COLOR.average },
+  { key: "poor", titleKey: "legendPoorTitle", shortKey: "legendPoorShort", descriptionKey: "legendPoorDesc", color: BUCKET_COLOR.poor },
 ];
 
 export default function MapsRankingPage() {
+  const { t } = useTranslation();
   const [keyword, setKeyword] = useState(availableKeywords()[0]);
   const [radius, setRadius] = useState(5);
   const [month, setMonth] = useState(availableMonths()[0]);
@@ -59,15 +61,15 @@ export default function MapsRankingPage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Maps Ranking</h1>
-          <p className="muted">Local rank tracker — where you appear on Google Maps when people search from around your address.</p>
+          <h1 style={{ fontSize: 26 }}>{t("maps.title")}</h1>
+          <p className="muted">{t("maps.subtitle")}</p>
         </div>
         <div className="row wrap" style={{ gap: "0.5rem" }}>
           <select className="select" style={{ width: 190 }} value={keyword} onChange={(e) => setKeyword(e.target.value)}>
             {availableKeywords().map((k) => <option key={k}>{k}</option>)}
           </select>
           <select className="select" style={{ width: 110 }} value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-            {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
+            {RADII.map((r) => <option key={r} value={r}>{t("maps.radiusOption", { radius: r })}</option>)}
           </select>
           <select className="select" style={{ width: 140 }} value={month} onChange={(e) => setMonth(e.target.value)}>
             {availableMonths().map((m) => <option key={m}>{m}</option>)}
@@ -79,7 +81,7 @@ export default function MapsRankingPage() {
         {/* map */}
         <div className="card" style={{ padding: "1.1rem" }}>
           {isLoading || !snap ? (
-            <Spinner label="Running rank check…" />
+            <Spinner label={t("maps.loading")} />
           ) : (
             <>
               <div className="rk__map">
@@ -99,7 +101,7 @@ export default function MapsRankingPage() {
                         key={`${p.x}-${p.y}`}
                         className={`rk__pin ${isYou ? "rk__pin--you" : ""}`}
                         style={{ background: BUCKET_COLOR[b] }}
-                        title={isYou ? "Your business" : `Position ${p.pos}`}
+                        title={isYou ? t("maps.yourBusiness") : t("maps.position", { pos: p.pos })}
                         onMouseEnter={() => setHovered(p)}
                         onMouseLeave={() => setHovered(null)}
                       >
@@ -111,11 +113,11 @@ export default function MapsRankingPage() {
 
                 {hovered && (
                   <div className="rk__tip">
-                    <b>{hovered.pos === 0 ? "Your business" : `Position #${hovered.pos}`}</b>
+                    <b>{hovered.pos === 0 ? t("maps.yourBusiness") : t("maps.positionHash", { pos: hovered.pos })}</b>
                     <span className="small muted">
                       {hovered.pos === 0
-                        ? `${businessName()} appears here`
-                        : `${bucketLabel(hovered.pos)} · from this spot`}
+                        ? t("maps.appearsHere", { name: businessName() })
+                        : t("maps.fromThisSpot", { label: t(`maps.${bucketLabel(hovered.pos)}`) })}
                     </span>
                   </div>
                 )}
@@ -126,11 +128,11 @@ export default function MapsRankingPage() {
                   {LEGEND.map((l) => (
                     <span key={l.key} className="row small" style={{ gap: "0.35rem" }}>
                       <i style={{ width: 11, height: 11, borderRadius: "50%", background: l.color, display: "inline-block" }} />
-                      {l.title}
+                      {t(`maps.${l.titleKey}`)}
                     </span>
                   ))}
                 </div>
-                <span className="muted small">radius {snap.radius} km · {snap.month}</span>
+                <span className="muted small">{t("maps.radiusLine", { radius: snap.radius, month: snap.month })}</span>
               </div>
             </>
           )}
@@ -139,11 +141,11 @@ export default function MapsRankingPage() {
         {/* side panel */}
         <div>
           <div className="card">
-            <div className="card__title">Google Maps Ranking</div>
+            <div className="card__title">{t("maps.googleMapsRanking")}</div>
             {snap && (
               <>
                 <div className="rk__avg">
-                  <span className="muted small">Average position</span>
+                  <span className="muted small">{t("maps.averagePosition")}</span>
                   <b style={{ fontSize: 30 }}>{snap.avgPosition}</b>
                 </div>
                 <div className="rk__counts">
@@ -151,7 +153,7 @@ export default function MapsRankingPage() {
                     <div key={l.key} className="rk__count">
                       <i style={{ background: l.color }} />
                       <b>{counts[l.key as keyof typeof counts]}</b>
-                      <span className="small muted">{l.title.replace(/\s*\(.*/, "")}</span>
+                      <span className="small muted">{t(`maps.${l.shortKey}`)}</span>
                     </div>
                   ))}
                 </div>
@@ -160,23 +162,22 @@ export default function MapsRankingPage() {
           </div>
 
           <div className="card" style={{ marginTop: "1rem" }}>
-            <div className="card__title">What the positions mean</div>
+            <div className="card__title">{t("maps.positionsMean")}</div>
             {LEGEND.map((l) => (
               <div key={l.key} className="rk__legendRow">
                 <i style={{ background: l.color }} />
                 <div>
-                  <b className="small">{l.title}</b>
-                  <div className="muted small">{l.description}</div>
+                  <b className="small">{t(`maps.${l.titleKey}`)}</b>
+                  <div className="muted small">{t(`maps.${l.descriptionKey}`)}</div>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="card" style={{ marginTop: "1rem" }}>
-            <div className="card__title">Report settings</div>
+            <div className="card__title">{t("maps.reportSettings")}</div>
             <p className="muted small">
-              Keyword and radius above are saved for this location. <b>Report settings updated — changes will be
-              reflected in the next monthly report.</b> Snapshots run monthly, so history never changes retroactively.
+              {t("maps.reportIntro")} <b>{t("maps.reportBold")}</b> {t("maps.reportOutro")}
             </p>
           </div>
         </div>
@@ -207,8 +208,8 @@ export default function MapsRankingPage() {
 }
 
 function bucketLabel(pos: number) {
-  if (pos <= 3) return "Top position";
-  if (pos <= 10) return "Strong position";
-  if (pos <= 20) return "Mid position";
-  return "Lower position";
+  if (pos <= 3) return "bucketTop";
+  if (pos <= 10) return "bucketStrong";
+  if (pos <= 20) return "bucketMid";
+  return "bucketLower";
 }

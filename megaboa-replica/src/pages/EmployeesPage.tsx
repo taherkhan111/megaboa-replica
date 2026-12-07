@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import QRCode from "qrcode";
 import { apiGetReviews } from "../lib/coreApi";
 import { apiDeleteEmployee, apiGetEmployees, apiSaveEmployee } from "../lib/peopleApi";
@@ -31,6 +32,7 @@ export default function EmployeesPage() {
 /* ---------------- list ---------------- */
 
 function EmployeeList() {
+  const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -52,7 +54,7 @@ function EmployeeList() {
       setList(list);
       setDialogOpen(false);
       setDraft(null);
-      toast("Employee saved ✓");
+      toast(t("employees.savedToast"));
     },
   });
 
@@ -61,7 +63,7 @@ function EmployeeList() {
     onSuccess: (list) => {
       setList(list);
       setDeleteId(null);
-      toast("Employee deleted");
+      toast(t("employees.deletedToast"));
     },
   });
 
@@ -71,19 +73,19 @@ function EmployeeList() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Employees</h1>
-          <p className="muted">Personal review links attribute visits and reviews to each team member ({active} active).</p>
+          <h1 style={{ fontSize: 26 }}>{t("employees.title")}</h1>
+          <p className="muted">{t("employees.desc", { count: active })}</p>
         </div>
-        <button className="btn btn--brand" onClick={() => { setDraft(emptyEmployee()); setDialogOpen(true); }}>+ Add employee</button>
+        <button className="btn btn--brand" onClick={() => { setDraft(emptyEmployee()); setDialogOpen(true); }}>{t("employees.addEmployeeBtn")}</button>
       </div>
 
       {isLoading ? (
-        <Spinner label="Loading employees…" />
+        <Spinner label={t("employees.loading")} />
       ) : (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           <table className="ct__table">
             <thead>
-              <tr><th>Employee</th><th>Status</th><th>Visits</th><th>Attributed reviews</th><th>Conversion</th><th></th></tr>
+              <tr><th>{t("employees.colEmployee")}</th><th>{t("common.status")}</th><th>{t("employees.colVisits")}</th><th>{t("employees.attributedReviews")}</th><th>{t("employees.colConversion")}</th><th></th></tr>
             </thead>
             <tbody>
               {employees.map((e) => {
@@ -95,19 +97,19 @@ function EmployeeList() {
                         <Avatar name={e.name} />
                         <div>
                           <b style={{ cursor: "pointer", color: "var(--brand-dark)" }} onClick={() => navigate(`/reputation/employees/${e.id}`)}>{e.name}</b>
-                          <div className="muted small">{e.role}{e.aliases.length > 0 ? ` · aka ${e.aliases.join(", ")}` : ""}</div>
+                          <div className="muted small">{e.role}{e.aliases.length > 0 ? t("employees.akaSuffix", { names: e.aliases.join(", ") }) : ""}</div>
                           {deleteId === e.id && (
                             <div className="row" style={{ marginTop: ".4rem" }}>
-                              <span className="small muted">Delete?</span>
-                              <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(e.id)}>Yes</button>
-                              <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                              <span className="small muted">{t("employees.deleteConfirm")}</span>
+                              <button className="btn btn--danger btn--sm" onClick={() => deleteMutation.mutate(e.id)}>{t("common.yes")}</button>
+                              <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                             </div>
                           )}
                         </div>
                       </div>
                     </td>
                     <td>
-                      <span className={`badge ${e.active ? "badge--green" : ""}`}>{e.active ? "Active" : "Inactive"}</span>
+                      <span className={`badge ${e.active ? "badge--green" : ""}`}>{e.active ? t("employees.statusActive") : t("employees.statusInactive")}</span>
                     </td>
                     <td>{e.visits}</td>
                     <td>{e.attributedReviews}</td>
@@ -115,9 +117,9 @@ function EmployeeList() {
                     <td>
                       <div className="row" style={{ justifyContent: "flex-end", gap: ".35rem" }}>
                         <button className="btn btn--soft btn--sm" onClick={() => setQrId(qrId === e.id ? null : e.id)}>QR</button>
-                        <button className="btn btn--ghost btn--sm" onClick={() => { navigator.clipboard?.writeText(`https://${empLink(e.id)}`); toast("Employee review link copied"); }}>Copy link</button>
-                        <button className="btn btn--ghost btn--sm" onClick={() => navigate(`/reputation/employees/${e.id}`)}>View</button>
-                        <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(e.id)}>Delete</button>
+                        <button className="btn btn--ghost btn--sm" onClick={() => { navigator.clipboard?.writeText(`https://${empLink(e.id)}`); toast(t("employees.linkCopied")); }}>{t("employees.copyLink")}</button>
+                        <button className="btn btn--ghost btn--sm" onClick={() => navigate(`/reputation/employees/${e.id}`)}>{t("common.view")}</button>
+                        <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(e.id)}>{t("common.delete")}</button>
                       </div>
                       {qrId === e.id && <EmployeeQr id={e.id} name={e.name} />}
                     </td>
@@ -131,18 +133,18 @@ function EmployeeList() {
 
       {dialogOpen && draft && (
         <Overlay onClose={() => { setDialogOpen(false); setDraft(null); }}>
-          <h2 style={{ fontSize: 19 }}>{employees.some((e) => e.id === draft.id) ? "Edit employee" : "Add employee"}</h2>
+          <h2 style={{ fontSize: 19 }}>{employees.some((e) => e.id === draft.id) ? t("employees.editEmployee") : t("employees.addEmployee")}</h2>
           <div className="ct__form">
             <div className="field">
-              <label>Full name</label>
+              <label>{t("employees.fullName")}</label>
               <input className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoFocus />
             </div>
             <div className="field">
-              <label>Role</label>
-              <input className="input" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="e.g. Barista" />
+              <label>{t("employees.roleLabel")}</label>
+              <input className="input" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder={t("employees.rolePlaceholder")} />
             </div>
             <div className="field">
-              <label>Aliases — reviews mentioning these names are attributed automatically</label>
+              <label>{t("employees.aliasesLabel")}</label>
               <input
                 className="input"
                 value={draft.aliases.join(", ")}
@@ -152,13 +154,13 @@ function EmployeeList() {
             </div>
             <label className="row lk__toggle" style={{ gap: ".6rem" }}>
               <input type="checkbox" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} />
-              <span className="small" style={{ fontWeight: 600 }}>Active (receives requests & attribution)</span>
+              <span className="small" style={{ fontWeight: 600 }}>{t("employees.activeToggle")}</span>
             </label>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => { setDialogOpen(false); setDraft(null); }}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => { setDialogOpen(false); setDraft(null); }}>{t("common.cancel")}</button>
             <button className="btn btn--brand" disabled={draft.name.trim().length === 0 || saveMutation.isPending} onClick={() => saveMutation.mutate(draft)}>
-              {saveMutation.isPending ? "Saving…" : "Save employee"}
+              {saveMutation.isPending ? t("common.saving") : t("employees.saveEmployee")}
             </button>
           </div>
         </Overlay>
@@ -168,6 +170,7 @@ function EmployeeList() {
 }
 
 function EmployeeQr({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation();
   const [qr, setQr] = useState("");
   useEffect(() => {
     QRCode.toDataURL(`https://${empLink(id)}`, { width: 220, margin: 1 })
@@ -177,7 +180,7 @@ function EmployeeQr({ id, name }: { id: string; name: string }) {
   return (
     <div className="row" style={{ marginTop: ".6rem", justifyContent: "flex-end", alignItems: "flex-start" }}>
       <div className="card" style={{ padding: ".7rem", textAlign: "center", width: 240 }}>
-        <div className="small muted" style={{ marginBottom: ".4rem" }}>“Scan to review {name.split(" ")[0]}”</div>
+        <div className="small muted" style={{ marginBottom: ".4rem" }}>{t("employees.scanToReview", { name: name.split(" ")[0] })}</div>
         {qr && <img src={qr} alt={`${name} QR`} style={{ width: 180 }} />}
         <button className="btn btn--ghost btn--sm btn--block" style={{ marginTop: ".5rem" }} onClick={() => {
           const a = document.createElement("a");
@@ -185,7 +188,7 @@ function EmployeeQr({ id, name }: { id: string; name: string }) {
           a.download = `${name.split(" ")[0].toLowerCase()}-qr.png`;
           a.click();
         }}>
-          Download PNG
+          {t("employees.downloadPng")}
         </button>
       </div>
     </div>
@@ -195,6 +198,7 @@ function EmployeeQr({ id, name }: { id: string; name: string }) {
 /* ---------------- detail ---------------- */
 
 function EmployeeDetail({ id }: { id: string }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const toast = useToast();
   const { data: employees = [], isLoading } = useQuery({ queryKey: ["employees"], queryFn: apiGetEmployees });
@@ -213,9 +217,9 @@ function EmployeeDetail({ id }: { id: string }) {
   if (!employee) {
     return (
       <div className="card" style={{ textAlign: "center", padding: "3rem" }}>
-        <b>Employee not found</b>
+        <b>{t("employees.notFound")}</b>
         <div style={{ marginTop: "0.8rem" }}>
-          <button className="btn btn--ghost" onClick={() => navigate("/reputation/employees")}>← Back to employees</button>
+          <button className="btn btn--ghost" onClick={() => navigate("/reputation/employees")}>{t("employees.backToEmployees")}</button>
         </div>
       </div>
     );
@@ -227,19 +231,19 @@ function EmployeeDetail({ id }: { id: string }) {
 
   return (
     <div>
-      <button className="btn btn--ghost btn--sm" onClick={() => navigate("/reputation/employees")}>← All employees</button>
+      <button className="btn btn--ghost btn--sm" onClick={() => navigate("/reputation/employees")}>{t("employees.allEmployees")}</button>
 
       <div className="row row--between wrap" style={{ margin: "1rem 0" }}>
         <div className="row">
           <Avatar name={employee.name} />
           <div>
             <h1 style={{ fontSize: 24 }}>{employee.name}</h1>
-            <p className="muted small">{employee.role} · joined {employee.joinedAt} · {employee.active ? "Active" : "Inactive"}</p>
+            <p className="muted small">{t("employees.metaLine", { role: employee.role, date: employee.joinedAt, status: employee.active ? t("employees.statusActive") : t("employees.statusInactive") })}</p>
           </div>
         </div>
         <div className="row">
-          <button className="btn btn--ghost" onClick={() => { navigator.clipboard?.writeText(`https://${empLink(employee.id)}`); toast("Employee review link copied"); }}>
-            Copy review link
+          <button className="btn btn--ghost" onClick={() => { navigator.clipboard?.writeText(`https://${empLink(employee.id)}`); toast(t("employees.linkCopied")); }}>
+            {t("employees.copyReviewLink")}
           </button>
         </div>
       </div>
@@ -254,23 +258,23 @@ function EmployeeDetail({ id }: { id: string }) {
 
       <div className="grid grid--3">
         <div className="card">
-          <div className="card__title">Unique visits</div>
+          <div className="card__title">{t("employees.uniqueVisits")}</div>
           <div style={{ fontSize: 30, fontWeight: 800 }}>{visits}</div>
         </div>
         <div className="card">
-          <div className="card__title">Attributed reviews</div>
+          <div className="card__title">{t("employees.attributedReviews")}</div>
           <div style={{ fontSize: 30, fontWeight: 800 }}>{attributedCount}</div>
         </div>
         <div className="card">
-          <div className="card__title">Conversion rate</div>
+          <div className="card__title">{t("employees.conversionRate")}</div>
           <div style={{ fontSize: 30, fontWeight: 800, color: "var(--ds-main-green-dark)" }}>{conv.toFixed(1)}%</div>
         </div>
       </div>
 
       <div className="card" style={{ marginTop: "1rem" }}>
-        <div className="card__title">Attributed reviews</div>
+        <div className="card__title">{t("employees.attributedReviews")}</div>
         {attributed.length === 0 ? (
-          <p className="muted small">No reviews mention {employee.name.split(" ")[0]} yet — reviews are attributed via the employee's personal link or aliases.</p>
+          <p className="muted small">{t("employees.noAttributed", { name: employee.name.split(" ")[0] })}</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem" }}>
             {attributed.map((r) => (

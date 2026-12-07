@@ -1,10 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AI_FEATURES,
-  HISTORY_STATUS_LABEL,
-  apiGetHistory,
-} from "../../lib/settingsApi";
+import { useTranslation } from "react-i18next";
+import { apiGetHistory } from "../../lib/settingsApi";
 import type { HistoryStatus, MessageHistoryEntry } from "../../types";
 import { Spinner } from "../../components/ui";
 import { Overlay } from "../ContactsPage";
@@ -35,11 +32,41 @@ const EMPTY_FILTERS: Filters = {
   to: "",
 };
 
+/** i18n keys for the message category display labels. */
 const CATEGORY_LABEL: Record<string, string> = {
-  quick_request: "Quick Request",
-  reminder: "Reminder",
-  campaign: "Campaign",
-  private_feedback: "Private Feedback",
+  quick_request: "setHistory.catQuickRequest",
+  reminder: "setHistory.catReminder",
+  campaign: "setHistory.catCampaign",
+  private_feedback: "setHistory.catPrivateFeedback",
+};
+
+/** i18n keys for the message status display labels. */
+const STATUS_KEY: Record<string, string> = {
+  not_sent: "setHistory.statusNotSent",
+  scheduled: "setHistory.statusScheduled",
+  sent: "setHistory.statusSent",
+  delivered: "setHistory.statusDelivered",
+  sending_failed: "setHistory.statusSendingFailed",
+  delivery_failed: "setHistory.statusDeliveryFailed",
+  skipped: "setHistory.statusSkipped",
+};
+
+/** i18n keys mirroring the shared AI_FEATURES label/description copy. */
+const FEATURE_KEY: Record<string, { label: string; desc: string }> = {
+  review_insights: { label: "setHistory.featReviewInsightsLabel", desc: "setHistory.featReviewInsightsDesc" },
+  ai_rank_analysis: { label: "setHistory.featAiRankLabel", desc: "setHistory.featAiRankDesc" },
+  review_reply: { label: "setHistory.featReviewReplyLabel", desc: "setHistory.featReviewReplyDesc" },
+  auto_review_reply: { label: "setHistory.featAutoReplyLabel", desc: "setHistory.featAutoReplyDesc" },
+  feedback_reply: { label: "setHistory.featFeedbackReplyLabel", desc: "setHistory.featFeedbackReplyDesc" },
+  review_suggestion: { label: "setHistory.featReviewSuggestionLabel", desc: "setHistory.featReviewSuggestionDesc" },
+  share_caption: { label: "setHistory.featShareCaptionLabel", desc: "setHistory.featShareCaptionDesc" },
+  geo_strategy: { label: "setHistory.featGeoStrategyLabel", desc: "setHistory.featGeoStrategyDesc" },
+  geo_article: { label: "setHistory.featGeoArticleLabel", desc: "setHistory.featGeoArticleDesc" },
+  geo_article_caption: { label: "setHistory.featGeoArticleCaptionLabel", desc: "setHistory.featGeoArticleCaptionDesc" },
+  geo_article_cover: { label: "setHistory.featGeoArticleCoverLabel", desc: "setHistory.featGeoArticleCoverDesc" },
+  ai_chat_message: { label: "setHistory.featChatMessageLabel", desc: "setHistory.featChatMessageDesc" },
+  ai_chat_title: { label: "setHistory.featChatTitleLabel", desc: "setHistory.featChatTitleDesc" },
+  ai_context_completion: { label: "setHistory.featContextCompletionLabel", desc: "setHistory.featContextCompletionDesc" },
 };
 
 const STATUS_TONE: Record<HistoryStatus, string> = {
@@ -53,6 +80,7 @@ const STATUS_TONE: Record<HistoryStatus, string> = {
 };
 
 export default function HistoryPage() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<TabId>("messages");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -79,24 +107,30 @@ export default function HistoryPage() {
     });
   }, [data, filters]);
 
-  if (isLoading || !data) return <Spinner label="Loading history…" />;
+  /** Translated label + description for an AI feature id (raw id as fallback). */
+  function featureCopy(id: string): { label: string; desc: string } {
+    const f = FEATURE_KEY[id];
+    return f ? { label: t(f.label), desc: t(f.desc) } : { label: id, desc: "—" };
+  }
+
+  if (isLoading || !data) return <Spinner label={t("setHistory.loading")} />;
 
   return (
     <div>
       <PageHead
-        title="History"
-        description="Every review invitation and AI action recorded for this business."
+        title={t("setHistory.title")}
+        description={t("setHistory.desc")}
         actions={
           <button className="btn btn--ghost" onClick={() => refetch()} disabled={isFetching}>
-            {isFetching ? "Refreshing…" : "Refresh"}
+            {isFetching ? t("setHistory.refreshing") : t("common.refresh")}
           </button>
         }
       />
 
       <Tabs<TabId>
         tabs={[
-          { id: "messages", label: "Messages" },
-          { id: "ai", label: "AI" },
+          { id: "messages", label: t("setHistory.tabMessages") },
+          { id: "ai", label: t("setHistory.tabAi") },
         ]}
         value={tab}
         onChange={setTab}
@@ -104,11 +138,11 @@ export default function HistoryPage() {
 
       <div className="row" style={{ gap: ".6rem", marginBottom: ".9rem" }}>
         <button className="btn btn--ghost" onClick={() => setFiltersOpen(true)}>
-          Filters{filtersActive ? " •" : ""}
+          {t("setHistory.filters")}{filtersActive ? " •" : ""}
         </button>
         {filtersActive && (
           <button className="btn btn--ghost" onClick={() => setFilters(EMPTY_FILTERS)}>
-            Clear filters
+            {t("setHistory.clearFilters")}
           </button>
         )}
       </div>
@@ -118,19 +152,19 @@ export default function HistoryPage() {
           {filteredMessages.length === 0 ? (
             <p className="muted small" style={{ padding: "1.2rem" }}>
               {filtersActive
-                ? "No review invitations match the selected filters. Please adjust your filter criteria and try again."
-                : 'No review invitations are currently available. Use "Quick Request" in the "Reviews" section or the "Campaigns" feature if it\'s included in your plan, to start sending review requests to your clients.'}
+                ? t("setHistory.emptyFiltered")
+                : t("setHistory.emptyAll")}
             </p>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table className="ct__table">
                 <thead>
                   <tr>
-                    <th>Contact</th>
-                    <th>Channel</th>
-                    <th>Category</th>
-                    <th>Sent on</th>
-                    <th>Status</th>
+                    <th>{t("setHistory.thContact")}</th>
+                    <th>{t("setHistory.thChannel")}</th>
+                    <th>{t("setHistory.thCategory")}</th>
+                    <th>{t("setHistory.thSentOn")}</th>
+                    <th>{t("common.status")}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -138,20 +172,20 @@ export default function HistoryPage() {
                   {filteredMessages.map((m) => (
                     <tr key={m.id}>
                       <td>
-                        <b>{m.contactName || "Unknown"}</b>
+                        <b>{m.contactName || t("setHistory.unknown")}</b>
                         <span className="small muted" style={{ display: "block" }}>{m.contactMethod}</span>
                       </td>
                       <td>{m.channel}</td>
-                      <td>{CATEGORY_LABEL[m.category] ?? m.category}</td>
+                      <td>{t(CATEGORY_LABEL[m.category] ?? m.category)}</td>
                       <td className="small">{m.date}</td>
                       <td>
                         <span className={`badge ${STATUS_TONE[m.status]}`}>
-                          {HISTORY_STATUS_LABEL[m.status] ?? m.status}
+                          {t(STATUS_KEY[m.status] ?? m.status)}
                         </span>
                       </td>
                       <td style={{ textAlign: "right" }}>
                         <button className="btn btn--ghost btn--sm" onClick={() => setDetail(m)}>
-                          View details
+                          {t("setHistory.viewDetails")}
                         </button>
                       </td>
                     </tr>
@@ -166,15 +200,15 @@ export default function HistoryPage() {
       {tab === "ai" && (
         <div className="card" style={{ padding: 0 }}>
           {data.ai.length === 0 ? (
-            <p className="muted small" style={{ padding: "1.2rem" }}>No AI usage is available yet.</p>
+            <p className="muted small" style={{ padding: "1.2rem" }}>{t("setHistory.aiEmpty")}</p>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table className="ct__table">
                 <thead>
                   <tr>
-                    <th>Feature</th>
-                    <th>Date</th>
-                    <th>AI tokens</th>
+                    <th>{t("setHistory.thFeature")}</th>
+                    <th>{t("common.date")}</th>
+                    <th>{t("setHistory.thAiTokens")}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -182,9 +216,9 @@ export default function HistoryPage() {
                   {data.ai.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <b>{AI_FEATURES[row.feature]?.label ?? row.feature}</b>
+                        <b>{featureCopy(row.feature).label}</b>
                         <span className="small muted" style={{ display: "block" }}>
-                          {AI_FEATURES[row.feature]?.desc ?? "—"}
+                          {featureCopy(row.feature).desc}
                         </span>
                       </td>
                       <td className="small">{row.date}</td>
@@ -194,7 +228,7 @@ export default function HistoryPage() {
                           className="btn btn--ghost btn--sm"
                           onClick={() => setAiDetail({ feature: row.feature, date: row.date, tokens: row.tokens })}
                         >
-                          View details
+                          {t("setHistory.viewDetails")}
                         </button>
                       </td>
                     </tr>
@@ -209,56 +243,56 @@ export default function HistoryPage() {
       {/* Filters sheet */}
       {filtersOpen && (
         <Overlay onClose={() => setFiltersOpen(false)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Filters</h2>
-          <p className="small muted">Refine your history using the filters below.</p>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setHistory.filters")}</h2>
+          <p className="small muted">{t("setHistory.filtersDesc")}</p>
           <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", marginTop: ".8rem" }}>
             <div className="field">
-              <label>Search by contact name</label>
+              <label>{t("setHistory.fContactName")}</label>
               <input
                 className="input"
-                placeholder="Enter contact name"
+                placeholder={t("setHistory.fContactNamePh")}
                 value={filters.contactName}
                 onChange={(e) => setFilters({ ...filters, contactName: e.target.value })}
               />
             </div>
             <div className="field">
-              <label>Search by contact method</label>
+              <label>{t("setHistory.fContactMethod")}</label>
               <input
                 className="input"
-                placeholder="Enter email (example@gmail.com) or phone (+10123456789)"
+                placeholder={t("setHistory.fContactMethodPh")}
                 value={filters.contactValue}
                 onChange={(e) => setFilters({ ...filters, contactValue: e.target.value })}
               />
             </div>
             <div className="field">
-              <label>Filter by channel</label>
+              <label>{t("setHistory.fChannel")}</label>
               <select
                 className="select"
                 value={filters.channel}
                 onChange={(e) => setFilters({ ...filters, channel: e.target.value })}
               >
-                <option value="">Select channel</option>
+                <option value="">{t("setHistory.channelSelect")}</option>
                 <option>SMS</option>
                 <option>Email</option>
                 <option>WhatsApp</option>
               </select>
             </div>
             <div className="field">
-              <label>Filter by category</label>
+              <label>{t("setHistory.fCategory")}</label>
               <select
                 className="select"
                 value={filters.category}
                 onChange={(e) => setFilters({ ...filters, category: e.target.value })}
               >
-                <option value="">All</option>
-                <option value="quick_request">Quick Request</option>
-                <option value="reminder">Reminder</option>
-                <option value="campaign">Campaign</option>
-                <option value="private_feedback">Private Feedback</option>
+                <option value="">{t("setHistory.categoryAll")}</option>
+                <option value="quick_request">{t("setHistory.catQuickRequest")}</option>
+                <option value="reminder">{t("setHistory.catReminder")}</option>
+                <option value="campaign">{t("setHistory.catCampaign")}</option>
+                <option value="private_feedback">{t("setHistory.catPrivateFeedback")}</option>
               </select>
             </div>
             <div className="field">
-              <label>Start Date</label>
+              <label>{t("setHistory.fFrom")}</label>
               <input
                 className="input"
                 type="date"
@@ -267,7 +301,7 @@ export default function HistoryPage() {
               />
             </div>
             <div className="field">
-              <label>End Date</label>
+              <label>{t("setHistory.fTo")}</label>
               <input
                 className="input"
                 type="date"
@@ -277,8 +311,8 @@ export default function HistoryPage() {
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setFilters(EMPTY_FILTERS)}>Clear</button>
-            <button className="btn btn--brand" onClick={() => setFiltersOpen(false)}>Apply Filters</button>
+            <button className="btn btn--ghost" onClick={() => setFilters(EMPTY_FILTERS)}>{t("setHistory.clear")}</button>
+            <button className="btn btn--brand" onClick={() => setFiltersOpen(false)}>{t("setHistory.applyFilters")}</button>
           </div>
         </Overlay>
       )}
@@ -286,14 +320,13 @@ export default function HistoryPage() {
       {/* Message details dialog */}
       {detail && (
         <Overlay onClose={() => setDetail(null)}>
-          <h2 style={{ fontSize: 19, marginTop: 0 }}>Messages Status</h2>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setHistory.msgStatusTitle")}</h2>
           <p className="small muted">
-            View detailed information about the review invitation sent to {detail.contactName || "Unknown"} via{" "}
-            {detail.channel}.
+            {t("setHistory.msgDesc", { name: detail.contactName || t("setHistory.unknown"), channel: detail.channel })}
           </p>
 
           <div className="field" style={{ marginTop: ".8rem" }}>
-            <label>Message Content</label>
+            <label>{t("setHistory.msgContent")}</label>
             <div
               className="small"
               style={{ background: "var(--ds-primary-5)", borderRadius: "var(--ds-corners)", padding: ".7rem" }}
@@ -304,29 +337,29 @@ export default function HistoryPage() {
 
           <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: ".5rem" }}>
             <div>
-              <span className="small muted">Status</span>
+              <span className="small muted">{t("common.status")}</span>
               <div>
                 <span className={`badge ${STATUS_TONE[detail.status]}`}>
-                  {HISTORY_STATUS_LABEL[detail.status] ?? detail.status}
+                  {t(STATUS_KEY[detail.status] ?? detail.status)}
                 </span>
               </div>
             </div>
             <div>
-              <span className="small muted">Scheduled At</span>
-              <div className="small">{detail.status === "scheduled" ? detail.date : "Information not available"}</div>
+              <span className="small muted">{t("setHistory.scheduledAt")}</span>
+              <div className="small">{detail.status === "scheduled" ? detail.date : t("setHistory.noInfo")}</div>
             </div>
             <div>
-              <span className="small muted">Contact</span>
+              <span className="small muted">{t("setHistory.thContact")}</span>
               <div className="small">{detail.contactMethod}</div>
             </div>
             <div>
-              <span className="small muted">Category</span>
-              <div className="small">{CATEGORY_LABEL[detail.category] ?? detail.category}</div>
+              <span className="small muted">{t("setHistory.thCategory")}</span>
+              <div className="small">{t(CATEGORY_LABEL[detail.category] ?? detail.category)}</div>
             </div>
           </div>
 
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setDetail(null)}>Close</button>
+            <button className="btn btn--ghost" onClick={() => setDetail(null)}>{t("common.close")}</button>
           </div>
         </Overlay>
       )}
@@ -335,26 +368,26 @@ export default function HistoryPage() {
       {aiDetail && (
         <Overlay onClose={() => setAiDetail(null)}>
           <h2 style={{ fontSize: 19, marginTop: 0 }}>
-            {AI_FEATURES[aiDetail.feature]?.label ?? aiDetail.feature}
+            {featureCopy(aiDetail.feature).label}
           </h2>
           <div className="field">
-            <label>What it does</label>
-            <p className="small muted">{AI_FEATURES[aiDetail.feature]?.desc ?? "—"}</p>
+            <label>{t("setHistory.whatItDoes")}</label>
+            <p className="small muted">{featureCopy(aiDetail.feature).desc}</p>
           </div>
           <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: ".5rem" }}>
             <div>
-              <span className="small muted">Date</span>
+              <span className="small muted">{t("common.date")}</span>
               <div className="small">{aiDetail.date}</div>
             </div>
             <div>
-              <span className="small muted" title="The AI tokens this action used from your monthly quota.">
-                AI tokens
+              <span className="small muted" title={t("setHistory.aiTokensTitle")}>
+                {t("setHistory.thAiTokens")}
               </span>
               <div className="small"><b>{aiDetail.tokens.toLocaleString("en-US")}</b></div>
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setAiDetail(null)}>Close</button>
+            <button className="btn btn--ghost" onClick={() => setAiDetail(null)}>{t("common.close")}</button>
           </div>
         </Overlay>
       )}

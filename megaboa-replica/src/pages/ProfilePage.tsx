@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetGbpProfile, apiSaveGbpProfile } from "../lib/visibilityApi";
 import type { GbpBooking, GbpPhoto, GbpProfile, GbpService, SpecialHour } from "../types";
 import { Spinner, useToast } from "../components/ui";
@@ -7,19 +8,33 @@ import { Overlay } from "./ContactsPage";
 
 type Tab = "info" | "photos" | "hours" | "services" | "booking";
 
-const TABS: { id: Tab; label: string; description: string }[] = [
-  { id: "info", label: "Info", description: "Edit your business's key profile details" },
-  { id: "photos", label: "Photos", description: "Manage and update your business photos" },
-  { id: "hours", label: "Hours", description: "Regular and special opening hours" },
-  { id: "services", label: "Services", description: "Manage and display the services your business offers" },
-  { id: "booking", label: "Booking", description: "Manage booking links so customers can book directly from Google" },
+const TABS: { id: Tab; labelKey: string; descriptionKey: string }[] = [
+  { id: "info", labelKey: "tabInfo", descriptionKey: "tabInfoDesc" },
+  { id: "photos", labelKey: "tabPhotos", descriptionKey: "tabPhotosDesc" },
+  { id: "hours", labelKey: "tabHours", descriptionKey: "tabHoursDesc" },
+  { id: "services", labelKey: "tabServices", descriptionKey: "tabServicesDesc" },
+  { id: "booking", labelKey: "tabBooking", descriptionKey: "tabBookingDesc" },
 ];
 
 const PHOTO_CATEGORIES = ["Cover", "Profile", "Exterior", "Interior", "Food & drink", "Menu", "Team", "Additional"];
 const PHOTO_EMOJIS = ["🌇", "👤", "🏪", "🪑", "☕", "📋", "👨‍🍳", "✨"];
-const BOOKING_TYPES = ["Appointment", "Online Appointment", "Dining Reservation", "Food Ordering", "Food Delivery", "Food Takeout", "Shop Online"];
+const BOOKING_TYPES: { value: string; key: string }[] = [
+  { value: "Appointment", key: "bookingTypeAppointment" },
+  { value: "Online Appointment", key: "bookingTypeOnlineAppointment" },
+  { value: "Dining Reservation", key: "bookingTypeDiningReservation" },
+  { value: "Food Ordering", key: "bookingTypeFoodOrdering" },
+  { value: "Food Delivery", key: "bookingTypeFoodDelivery" },
+  { value: "Food Takeout", key: "bookingTypeFoodTakeout" },
+  { value: "Shop Online", key: "bookingTypeShopOnline" },
+];
+
+/** Stored actionType → translation key (null when the value is unknown). */
+function bookingTypeKey(value: string): string | null {
+  return BOOKING_TYPES.find((bt) => bt.value === value)?.key ?? null;
+}
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["gbp"], queryFn: apiGetGbpProfile });
@@ -34,11 +49,11 @@ export default function ProfilePage() {
     mutationFn: apiSaveGbpProfile,
     onSuccess: (saved) => {
       queryClient.setQueryData(["gbp"], saved);
-      toast("Information updated successfully — changes appear on Google within 10 minutes");
+      toast(t("profile.toastSaved"));
     },
   });
 
-  if (isLoading || !draft) return <Spinner label="Loading profile…" />;
+  if (isLoading || !draft) return <Spinner label={t("profile.loading")} />;
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(data);
 
@@ -50,72 +65,71 @@ export default function ProfilePage() {
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Profile</h1>
-          <p className="muted">Google Business Profile editor — what customers see when they find you on Google.</p>
+          <h1 style={{ fontSize: 26 }}>{t("profile.title")}</h1>
+          <p className="muted">{t("profile.subtitle")}</p>
         </div>
         <button
           className="btn btn--brand"
           disabled={!dirty || saveMutation.isPending}
           onClick={() => saveMutation.mutate(draft)}
         >
-          {saveMutation.isPending ? "Publishing…" : dirty ? "Publish changes" : "Up to date ✓"}
+          {saveMutation.isPending ? t("profile.publishing") : dirty ? t("profile.publishChanges") : t("profile.upToDate")}
         </button>
       </div>
 
       <div className="tabs">
-        {TABS.map((t) => (
-          <button key={t.id} className={`tabs__tab ${tab === t.id ? "is-active" : ""}`} onClick={() => setTab(t.id)}>
-            {t.label}
+        {TABS.map((tabItem) => (
+          <button key={tabItem.id} className={`tabs__tab ${tab === tabItem.id ? "is-active" : ""}`} onClick={() => setTab(tabItem.id)}>
+            {t(`profile.${tabItem.labelKey}`)}
           </button>
         ))}
       </div>
 
       <p className="muted small" style={{ margin: "0.7rem 0 1rem" }}>
-        {TABS.find((t) => t.id === tab)?.description}
+        {t(`profile.${TABS.find((x) => x.id === tab)?.descriptionKey}`)}
       </p>
 
       {tab === "info" && (
         <div className="grid grid--2">
           <div className="card">
-            <div className="card__title">Business information</div>
+            <div className="card__title">{t("profile.infoTitle")}</div>
             <div className="ct__form" style={{ marginTop: 0 }}>
-              <div className="field"><label>Business Name</label>
+              <div className="field"><label>{t("profile.labelBusinessName")}</label>
                 <input className="input" value={draft.info.businessName} onChange={(e) => update({ info: { ...draft.info, businessName: e.target.value } })} /></div>
-              <div className="field"><label>Category</label>
+              <div className="field"><label>{t("profile.labelCategory")}</label>
                 <input className="input" value={draft.info.primaryCategory} onChange={(e) => update({ info: { ...draft.info, primaryCategory: e.target.value } })} /></div>
-              <div className="field"><label>Description</label>
+              <div className="field"><label>{t("profile.labelDescription")}</label>
                 <textarea className="textarea" rows={4} value={draft.info.description} onChange={(e) => update({ info: { ...draft.info, description: e.target.value } })} /></div>
-              <div className="field"><label>Phone number</label>
+              <div className="field"><label>{t("profile.labelPhone")}</label>
                 <input className="input" value={draft.info.phoneNumber} onChange={(e) => update({ info: { ...draft.info, phoneNumber: e.target.value } })} /></div>
-              <div className="field"><label>Website</label>
+              <div className="field"><label>{t("profile.labelWebsite")}</label>
                 <input className="input" value={draft.info.websiteUri} onChange={(e) => update({ info: { ...draft.info, websiteUri: e.target.value } })} /></div>
             </div>
           </div>
 
           <div className="card">
-            <div className="card__title">Address</div>
+            <div className="card__title">{t("profile.addressTitle")}</div>
             <div className="ct__form" style={{ marginTop: 0 }}>
-              <div className="field"><label>Street address</label>
+              <div className="field"><label>{t("profile.labelStreet")}</label>
                 <input className="input" value={draft.info.addressLines} onChange={(e) => update({ info: { ...draft.info, addressLines: e.target.value } })} />
-                <p className="muted small">You can't edit the address here — update it directly on your Google Business Profile.</p>
+                <p className="muted small">{t("profile.addressHint")}</p>
               </div>
               <div className="row" style={{ gap: "0.7rem" }}>
-                <div className="field" style={{ flex: 1 }}><label>City</label>
+                <div className="field" style={{ flex: 1 }}><label>{t("profile.labelCity")}</label>
                   <input className="input" value={draft.info.locality} onChange={(e) => update({ info: { ...draft.info, locality: e.target.value } })} /></div>
-                <div className="field" style={{ width: 110 }}><label>State</label>
+                <div className="field" style={{ width: 110 }}><label>{t("profile.labelState")}</label>
                   <input className="input" value={draft.info.region} onChange={(e) => update({ info: { ...draft.info, region: e.target.value } })} /></div>
-                <div className="field" style={{ width: 110 }}><label>Postal code</label>
+                <div className="field" style={{ width: 110 }}><label>{t("profile.labelPostal")}</label>
                   <input className="input" value={draft.info.postalCode} onChange={(e) => update({ info: { ...draft.info, postalCode: e.target.value } })} /></div>
               </div>
-              <div className="field"><label>Country</label>
+              <div className="field"><label>{t("profile.labelCountry")}</label>
                 <input className="input" value={draft.info.country} onChange={(e) => update({ info: { ...draft.info, country: e.target.value } })} /></div>
             </div>
 
             <div className="gbp__advice">
-              <b className="small">Our Advice</b>
+              <b className="small">{t("profile.adviceTitle")}</b>
               <p className="muted small" style={{ margin: ".25rem 0 0" }}>
-                Keeping this section up to date is essential for building trust and credibility with potential
-                customers who discover your business on Google.
+                {t("profile.adviceInfo")}
               </p>
             </div>
           </div>
@@ -125,7 +139,7 @@ export default function ProfilePage() {
       {tab === "photos" && (
         <div className="card">
           <div className="row row--between">
-            <div className="card__title" style={{ margin: 0 }}>Photos</div>
+            <div className="card__title" style={{ margin: 0 }}>{t("profile.photosTitle")}</div>
             <button
               className="btn btn--brand btn--sm"
               onClick={() => {
@@ -137,13 +151,13 @@ export default function ProfilePage() {
                   addedAt: new Date().toISOString().slice(0, 10),
                 };
                 update({ photos: [photo, ...draft.photos] });
-                toast("Photo uploaded — it will be updated in 10 minutes");
+                toast(t("profile.photoToast"));
               }}
             >
-              + Add photos
+              {t("profile.addPhotos")}
             </button>
           </div>
-          <p className="muted small">JPEG/JPG/PNG, min. 10KB, max. 5MB, min. 250x250, max. 8000x8000.</p>
+          <p className="muted small">{t("profile.photoSpecs")}</p>
           <div className="gbp__photos">
             {draft.photos.map((p) => (
               <div key={p.id} className="gbp__photo">
@@ -154,7 +168,7 @@ export default function ProfilePage() {
                   className="btn btn--ghost btn--sm"
                   onClick={() => update({ photos: draft.photos.filter((x) => x.id !== p.id) })}
                 >
-                  Delete
+                  {t("common.delete")}
                 </button>
               </div>
             ))}
@@ -165,7 +179,7 @@ export default function ProfilePage() {
       {tab === "hours" && (
         <div className="grid grid--2">
           <div className="card">
-            <div className="card__title">Regular Hours</div>
+            <div className="card__title">{t("profile.regularHours")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: ".55rem" }}>
               {draft.hours.map((h, i) => (
                 <div key={h.day} className="gbp__hourRow">
@@ -181,7 +195,7 @@ export default function ProfilePage() {
                         update({ hours });
                       }}
                     />
-                    {h.closed ? "Closed" : "Open"}
+                    {h.closed ? t("profile.closed") : t("profile.open")}
                   </label>
                   {!h.closed && (
                     <>
@@ -203,7 +217,7 @@ export default function ProfilePage() {
 
           <div className="card">
             <div className="row row--between">
-              <div className="card__title" style={{ margin: 0 }}>Special Hours</div>
+              <div className="card__title" style={{ margin: 0 }}>{t("profile.specialHours")}</div>
               <button
                 className="btn btn--soft btn--sm"
                 onClick={() => {
@@ -211,11 +225,11 @@ export default function ProfilePage() {
                   update({ specialHours: [...draft.specialHours, sh] });
                 }}
               >
-                + Add Special Hour
+                {t("profile.addSpecialHour")}
               </button>
             </div>
             {draft.specialHours.length === 0 ? (
-              <p className="muted small">No special hours — holidays and one-off closures go here.</p>
+              <p className="muted small">{t("profile.noSpecialHours")}</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: ".55rem" }}>
                 {draft.specialHours.map((s, i) => (
@@ -228,8 +242,8 @@ export default function ProfilePage() {
                       className="select" value={s.closed ? "closed" : "open"} style={{ width: 110 }}
                       onChange={(e) => { const list = [...draft.specialHours]; list[i] = { ...s, closed: e.target.value === "closed" }; update({ specialHours: list }); }}
                     >
-                      <option value="open">Open</option>
-                      <option value="closed">Closed</option>
+                      <option value="open">{t("profile.open")}</option>
+                      <option value="closed">{t("profile.closed")}</option>
                     </select>
                     {!s.closed && (
                       <>
@@ -245,17 +259,16 @@ export default function ProfilePage() {
                       style={{ marginLeft: "auto" }}
                       onClick={() => update({ specialHours: draft.specialHours.filter((x) => x.id !== s.id) })}
                     >
-                      Remove
+                      {t("common.remove")}
                     </button>
                   </div>
                 ))}
               </div>
             )}
             <div className="gbp__advice">
-              <b className="small">Our Advice</b>
+              <b className="small">{t("profile.adviceTitle")}</b>
               <p className="muted small" style={{ margin: ".25rem 0 0" }}>
-                Updating your special hours ensures customers always know when you're open during holidays or
-                one-off events.
+                {t("profile.adviceSpecial")}
               </p>
             </div>
           </div>
@@ -284,6 +297,7 @@ export default function ProfilePage() {
 /* ---------------- services ---------------- */
 
 function ServicesTab({ draft, update }: { draft: GbpProfile; update: (p: Partial<GbpProfile>) => void }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [editing, setEditing] = useState<GbpService | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -291,17 +305,17 @@ function ServicesTab({ draft, update }: { draft: GbpProfile; update: (p: Partial
   return (
     <div className="card">
       <div className="row row--between">
-        <div className="card__title" style={{ margin: 0 }}>Services</div>
+        <div className="card__title" style={{ margin: 0 }}>{t("profile.servicesTitle")}</div>
         <button
           className="btn btn--brand btn--sm"
           onClick={() => setEditing({ id: `s_${Date.now()}`, displayName: "", description: "", price: "", pricingType: "No Price" })}
         >
-          + New service
+          {t("profile.newService")}
         </button>
       </div>
 
       {draft.services.length === 0 ? (
-        <p className="muted small">No services yet — add what you offer to showcase on Google.</p>
+        <p className="muted small">{t("profile.noServices")}</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: ".6rem" }}>
           {draft.services.map((s) => (
@@ -312,16 +326,16 @@ function ServicesTab({ draft, update }: { draft: GbpProfile; update: (p: Partial
               </div>
               <div className="row" style={{ gap: ".4rem" }}>
                 <span className="badge badge--brand">
-                  {s.pricingType === "No Price" ? "No Price" : s.pricingType === "Free" ? "Free" : `$${s.price}`}
+                  {s.pricingType === "No Price" ? t("profile.pricingNoPrice") : s.pricingType === "Free" ? t("profile.pricingFree") : `$${s.price}`}
                 </span>
-                <button className="btn btn--ghost btn--sm" onClick={() => setEditing({ ...s })}>Edit</button>
+                <button className="btn btn--ghost btn--sm" onClick={() => setEditing({ ...s })}>{t("common.edit")}</button>
                 {deleteId === s.id ? (
                   <span className="row" style={{ gap: ".3rem" }}>
-                    <button className="btn btn--danger btn--sm" onClick={() => { update({ services: draft.services.filter((x) => x.id !== s.id) }); setDeleteId(null); toast("Service deleted"); }}>Yes</button>
-                    <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                    <button className="btn btn--danger btn--sm" onClick={() => { update({ services: draft.services.filter((x) => x.id !== s.id) }); setDeleteId(null); toast(t("profile.toastServiceDeleted")); }}>{t("common.yes")}</button>
+                    <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                   </span>
                 ) : (
-                  <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(s.id)}>Delete</button>
+                  <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(s.id)}>{t("common.delete")}</button>
                 )}
               </div>
             </div>
@@ -331,40 +345,42 @@ function ServicesTab({ draft, update }: { draft: GbpProfile; update: (p: Partial
 
       {editing && (
         <Overlay onClose={() => setEditing(null)}>
-          <h2 style={{ fontSize: 19 }}>{draft.services.some((s) => s.id === editing.id) ? "Edit service" : "New service"}</h2>
-          <p className="muted small">Add a service to your business profile to showcase what you offer to potential customers on Google.</p>
+          <h2 style={{ fontSize: 19 }}>{draft.services.some((s) => s.id === editing.id) ? t("profile.editService") : t("profile.newServiceTitle")}</h2>
+          <p className="muted small">{t("profile.serviceOverlayDesc")}</p>
           <div className="ct__form">
-            <div className="field"><label>Service Name</label>
-              <input className="input" value={editing.displayName} onChange={(e) => setEditing({ ...editing, displayName: e.target.value })} placeholder="Enter the service name" autoFocus /></div>
-            <div className="field"><label>Service Description</label>
-              <textarea className="textarea" rows={3} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} placeholder="Enter a service description" /></div>
+            <div className="field"><label>{t("profile.labelServiceName")}</label>
+              <input className="input" value={editing.displayName} onChange={(e) => setEditing({ ...editing, displayName: e.target.value })} placeholder={t("profile.placeholderServiceName")} autoFocus /></div>
+            <div className="field"><label>{t("profile.labelServiceDesc")}</label>
+              <textarea className="textarea" rows={3} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} placeholder={t("profile.placeholderServiceDesc")} /></div>
             <div className="row" style={{ gap: ".7rem" }}>
               <div className="field" style={{ width: 170 }}>
-                <label>Pricing</label>
+                <label>{t("profile.labelPricing")}</label>
                 <select className="select" value={editing.pricingType} onChange={(e) => setEditing({ ...editing, pricingType: e.target.value as GbpService["pricingType"] })}>
-                  <option>No Price</option><option>Free</option><option>Fixed</option>
+                  <option value="No Price">{t("profile.pricingNoPrice")}</option>
+                  <option value="Free">{t("profile.pricingFree")}</option>
+                  <option value="Fixed">{t("profile.pricingFixed")}</option>
                 </select>
               </div>
               {editing.pricingType === "Fixed" && (
                 <div className="field" style={{ flex: 1 }}>
-                  <label>Price (USD)</label>
-                  <input className="input" value={editing.price} onChange={(e) => setEditing({ ...editing, price: e.target.value })} placeholder="Enter service price" />
+                  <label>{t("profile.labelPrice")}</label>
+                  <input className="input" value={editing.price} onChange={(e) => setEditing({ ...editing, price: e.target.value })} placeholder={t("profile.placeholderPrice")} />
                 </div>
               )}
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setEditing(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setEditing(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={editing.displayName.trim().length === 0}
               onClick={() => {
                 update({ services: draft.services.some((s) => s.id === editing.id) ? draft.services.map((s) => (s.id === editing.id ? editing : s)) : [...draft.services, editing] });
                 setEditing(null);
-                toast("Service saved — publish to push it to Google");
+                toast(t("profile.toastServiceSaved"));
               }}
             >
-              Save service
+              {t("profile.saveService")}
             </button>
           </div>
         </Overlay>
@@ -376,6 +392,7 @@ function ServicesTab({ draft, update }: { draft: GbpProfile; update: (p: Partial
 /* ---------------- booking ---------------- */
 
 function BookingTab({ draft, update }: { draft: GbpProfile; update: (p: Partial<GbpProfile>) => void }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [editing, setEditing] = useState<GbpBooking | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -383,25 +400,25 @@ function BookingTab({ draft, update }: { draft: GbpProfile; update: (p: Partial<
   return (
     <div className="card">
       <div className="row row--between">
-        <div className="card__title" style={{ margin: 0 }}>Booking links</div>
+        <div className="card__title" style={{ margin: 0 }}>{t("profile.bookingTitle")}</div>
         <button
           className="btn btn--brand btn--sm"
           onClick={() => setEditing({ id: `b_${Date.now()}`, bookingUrl: "", actionType: "Appointment", isPreferred: false })}
         >
-          + New booking
+          {t("profile.newBooking")}
         </button>
       </div>
 
       {draft.bookings.length === 0 ? (
-        <p className="muted small">No booking links — let customers book directly from Google.</p>
+        <p className="muted small">{t("profile.noBookings")}</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: ".6rem" }}>
           {draft.bookings.map((b) => (
             <div key={b.id} className="gbp__hourRow" style={{ justifyContent: "space-between" }}>
               <div>
                 <b className="small">
-                  {b.actionType}
-                  {b.isPreferred && <span className="badge badge--green" style={{ marginLeft: 6 }}>Featured</span>}
+                  {bookingTypeKey(b.actionType) ? t(`profile.${bookingTypeKey(b.actionType)}`) : b.actionType}
+                  {b.isPreferred && <span className="badge badge--green" style={{ marginLeft: 6 }}>{t("profile.featured")}</span>}
                 </b>
                 <div className="muted small" style={{ wordBreak: "break-all" }}>{b.bookingUrl}</div>
               </div>
@@ -414,16 +431,16 @@ function BookingTab({ draft, update }: { draft: GbpProfile; update: (p: Partial<
                     })
                   }
                 >
-                  {b.isPreferred ? "Unfeature" : "Make preferred"}
+                  {b.isPreferred ? t("profile.unfeature") : t("profile.makePreferred")}
                 </button>
-                <button className="btn btn--ghost btn--sm" onClick={() => setEditing({ ...b })}>Edit</button>
+                <button className="btn btn--ghost btn--sm" onClick={() => setEditing({ ...b })}>{t("common.edit")}</button>
                 {deleteId === b.id ? (
                   <span className="row" style={{ gap: ".3rem" }}>
-                    <button className="btn btn--danger btn--sm" onClick={() => { update({ bookings: draft.bookings.filter((x) => x.id !== b.id) }); setDeleteId(null); toast("Booking link deleted"); }}>Yes</button>
-                    <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>No</button>
+                    <button className="btn btn--danger btn--sm" onClick={() => { update({ bookings: draft.bookings.filter((x) => x.id !== b.id) }); setDeleteId(null); toast(t("profile.toastBookingDeleted")); }}>{t("common.yes")}</button>
+                    <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(null)}>{t("common.no")}</button>
                   </span>
                 ) : (
-                  <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(b.id)}>Delete</button>
+                  <button className="btn btn--ghost btn--sm" onClick={() => setDeleteId(b.id)}>{t("common.delete")}</button>
                 )}
               </div>
             </div>
@@ -432,29 +449,28 @@ function BookingTab({ draft, update }: { draft: GbpProfile; update: (p: Partial<
       )}
 
       <p className="muted small" style={{ marginTop: ".8rem" }}>
-        Only one link can be marked as preferred — it's labeled “Featured activity” and shown at the top of your
-        booking links on Google.
+        {t("profile.preferredNote")}
       </p>
 
       {editing && (
         <Overlay onClose={() => setEditing(null)}>
-          <h2 style={{ fontSize: 19 }}>{draft.bookings.some((b) => b.id === editing.id) ? "Edit booking" : "New booking"}</h2>
-          <p className="muted small">Add a booking link so customers can book your services directly from Google.</p>
+          <h2 style={{ fontSize: 19 }}>{draft.bookings.some((b) => b.id === editing.id) ? t("profile.editBooking") : t("profile.newBookingTitle")}</h2>
+          <p className="muted small">{t("profile.bookingOverlayDesc")}</p>
           <div className="ct__form">
-            <div className="field"><label>Booking URL</label>
+            <div className="field"><label>{t("profile.labelBookingUrl")}</label>
               <input className="input" value={editing.bookingUrl} onChange={(e) => setEditing({ ...editing, bookingUrl: e.target.value })} placeholder="https://" autoFocus /></div>
-            <div className="field"><label>Booking Type</label>
+            <div className="field"><label>{t("profile.labelBookingType")}</label>
               <select className="select" value={editing.actionType} onChange={(e) => setEditing({ ...editing, actionType: e.target.value })}>
-                {BOOKING_TYPES.map((t) => <option key={t}>{t}</option>)}
+                {BOOKING_TYPES.map((bt) => <option key={bt.value} value={bt.value}>{t(`profile.${bt.key}`)}</option>)}
               </select></div>
             <label className="row lk__toggle" style={{ gap: ".6rem" }}>
               <input type="checkbox" checked={editing.isPreferred} style={{ accentColor: "var(--brand)" }}
                 onChange={(e) => setEditing({ ...editing, isPreferred: e.target.checked })} />
-              <span className="small" style={{ fontWeight: 600 }}>Preferred link (shown as Featured)</span>
+              <span className="small" style={{ fontWeight: 600 }}>{t("profile.preferredToggle")}</span>
             </label>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => setEditing(null)}>Cancel</button>
+            <button className="btn btn--ghost" onClick={() => setEditing(null)}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={editing.bookingUrl.trim().length < 8}
@@ -467,10 +483,10 @@ function BookingTab({ draft, update }: { draft: GbpProfile; update: (p: Partial<
                       : [...draft.bookings, editing],
                 });
                 setEditing(null);
-                toast("Booking link saved — publish to push it to Google");
+                toast(t("profile.toastBookingSaved"));
               }}
             >
-              Save booking
+              {t("profile.saveBooking")}
             </button>
           </div>
         </Overlay>

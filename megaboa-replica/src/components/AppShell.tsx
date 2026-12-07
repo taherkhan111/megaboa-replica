@@ -93,21 +93,21 @@ export default function AppShell() {
                   className={({ isActive }) => `shell__link ${isActive ? "is-active" : ""}`}
                 >
                   <span>{t(item.labelKey)}</span>
-                  {!item.ready && <span className="shell__soon">soon</span>}
+                  {!item.ready && <span className="shell__soon">{t("nav.soon")}</span>}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
-        <div className="shell__foot small muted">Replica · Phase 5</div>
+        <div className="shell__foot small muted">{t("nav.foot")}</div>
       </aside>
 
       <div className="shell__main">
         <header className="shell__topbar">
-          <button className="shell__biz" onClick={() => navigate("/choose-business")} title="Switch business">
+          <button className="shell__biz" onClick={() => navigate("/choose-business")} title={t("nav.switchBusiness")}>
             <span className="shell__bizAvatar">{(business?.name ?? "?").slice(0, 1)}</span>
             <span>
-              <b>{business?.name ?? "No business"}</b>
+              <b>{business?.name ?? t("nav.noBusiness")}</b>
               <span className="muted small" style={{ display: "block", fontWeight: 400 }}>
                 {business?.locations[0] ?? ""}
               </span>
@@ -116,7 +116,7 @@ export default function AppShell() {
           </button>
 
           <div className="row">
-            <button className="btn btn--ghost btn--sm" onClick={() => toast("No new notifications")}>
+            <button className="btn btn--ghost btn--sm" onClick={() => toast(t("nav.noNotifications"))}>
               🔔
             </button>
             <span className="shell__user muted small">{session?.email}</span>
@@ -127,7 +127,7 @@ export default function AppShell() {
                 navigate("/login", { replace: true });
               }}
             >
-              Log out
+              {t("nav.logout")}
             </button>
           </div>
         </header>

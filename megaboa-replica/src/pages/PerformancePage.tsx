@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useActiveBusiness } from "../store/auth";
 import { Spinner } from "../components/ui";
 import { apiGetReviews } from "../lib/coreApi";
@@ -15,53 +16,54 @@ import type { Review } from "../types";
 
 type Tab = "reviews" | "sentiment" | "ranking" | "google";
 
+// Labels/descriptions hold translation keys (rendered as t(`performance.${…}`)).
 const TABS: { id: Tab; label: string; description: string }[] = [
   {
     id: "reviews",
-    label: "Review Statistics",
-    description: "Track your review goals, total reviews, and average ratings across all platforms",
+    label: "tabReviews",
+    description: "tabReviewsDesc",
   },
   {
     id: "sentiment",
-    label: "Sentiment Analysis",
-    description: "AI insights into customer sentiment, strengths, and areas to improve",
+    label: "tabSentiment",
+    description: "tabSentimentDesc",
   },
   {
     id: "ranking",
-    label: "Ranking & Competitors",
-    description: "Compare your Google Maps ranking against local competitors",
+    label: "tabRanking",
+    description: "tabRankingDesc",
   },
   {
     id: "google",
-    label: "Google Performance",
-    description: "View last 30 days of Google impressions, actions, and top search keywords",
+    label: "tabGoogle",
+    description: "tabGoogleDesc",
   },
 ];
 
 const QUADRANTS = {
   topRight: {
-    title: "Market Leader",
-    description: "High ratings and many reviews. These businesses dominate the local market.",
+    title: "quadMarketLeader",
+    description: "quadMarketLeaderDesc",
   },
   topLeft: {
-    title: "Hidden Champions",
-    description: "Excellent ratings but fewer reviews. Strong quality with room to grow visibility.",
+    title: "quadHiddenChampions",
+    description: "quadHiddenChampionsDesc",
   },
   bottomLeft: {
-    title: "Low Visibility",
-    description: "Few reviews and lower ratings. Limited presence and reputation.",
+    title: "quadLowVisibility",
+    description: "quadLowVisibilityDesc",
   },
   bottomRight: {
-    title: "Reputation Risk",
-    description: "Many reviews but lower ratings. High visibility but reputation issues.",
+    title: "quadReputationRisk",
+    description: "quadReputationRiskDesc",
   },
 };
 
 const RANK_TIERS = [
-  { key: "excellent", label: "Excellent", min: 8, cls: "badge--green", description: "Your business is ranked among the top results, benefiting from excellent visibility and a strong competitive position in local search." },
-  { key: "good", label: "Good", min: 6, cls: "badge--blue", description: "Your business is well positioned on the first page, ensuring solid visibility and consistent discoverability for potential customers." },
-  { key: "average", label: "Average", min: 4, cls: "badge--brand", description: "Your business is currently visible, but ranked beyond the top positions, with clear opportunities to improve visibility and performance." },
-  { key: "poor", label: "Poor", min: 0, cls: "badge--red", description: "Your business currently has limited visibility in search results, with meaningful potential to improve ranking through targeted optimization." },
+  { key: "excellent", label: "tierExcellent", min: 8, cls: "badge--green", description: "tierExcellentDesc" },
+  { key: "good", label: "tierGood", min: 6, cls: "badge--blue", description: "tierGoodDesc" },
+  { key: "average", label: "tierAverage", min: 4, cls: "badge--brand", description: "tierAverageDesc" },
+  { key: "poor", label: "tierPoor", min: 0, cls: "badge--red", description: "tierPoorDesc" },
 ];
 
 const tierFor = (score: number) => RANK_TIERS.find((t) => score >= t.min) ?? RANK_TIERS[RANK_TIERS.length - 1];
@@ -71,6 +73,7 @@ const fmt = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1)}K` : n.toLocal
 const monthName = (d = new Date()) => d.toLocaleString("en-US", { month: "long" });
 
 export default function PerformancePage() {
+  const { t } = useTranslation();
   const business = useActiveBusiness();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("reviews");
@@ -130,7 +133,7 @@ export default function PerformancePage() {
   // Review Score Ranking rows: your business merged with the local market.
   const ranked = useMemo(() => {
     const you = {
-      name: business?.name ?? "Your business",
+      name: business?.name ?? t("performance.yourBusiness"),
       reviews: stats.publicCount,
       rating: stats.avg,
       isYou: true,
@@ -141,23 +144,23 @@ export default function PerformancePage() {
     ]
       .map((p) => ({ ...p, score: reviewScore(p.reviews, p.rating) }))
       .sort((a, b) => b.score - a.score);
-  }, [competitors, stats.publicCount, stats.avg, business?.name]);
+  }, [competitors, stats.publicCount, stats.avg, business?.name, t]);
 
-  if (isLoading) return <Spinner label="Loading performance…" />;
+  if (isLoading) return <Spinner label={t("performance.loading")} />;
 
   return (
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "0.9rem" }}>
         <div>
-          <h1 style={{ fontSize: 26 }}>Performance</h1>
-          <p className="muted">{active.description}</p>
+          <h1 style={{ fontSize: 26 }}>{t("performance.title")}</h1>
+          <p className="muted">{t(`performance.${active.description}`)}</p>
         </div>
         <div className="row">
           <button className="btn btn--soft btn--sm" onClick={() => navigate("/reputation/link")}>
-            Review Link
+            {t("performance.reviewLink")}
           </button>
           <button className="btn btn--brand btn--sm" onClick={() => navigate("/reputation/send")}>
-            Quick Request
+            {t("performance.quickRequest")}
           </button>
         </div>
       </div>
@@ -169,7 +172,7 @@ export default function PerformancePage() {
             className={`tabs__tab ${tab === tb.id ? "is-active" : ""}`}
             onClick={() => setTab(tb.id)}
           >
-            {tb.label}
+            {t(`performance.${tb.label}`)}
           </button>
         ))}
       </div>
@@ -182,20 +185,20 @@ export default function PerformancePage() {
           <>
             <div className="grid grid--3" style={{ marginTop: "1.1rem" }}>
               <StatCard
-                title="Aggregated Reviews"
+                title={t("performance.statAggregatedReviews")}
                 value={String(stats.publicCount)}
-                delta={`+${stats.thisMonth} in ${monthName()}`}
+                delta={t("performance.deltaInMonth", { num: stats.thisMonth, month: monthName() })}
               />
               <StatCard
-                title="Average Rating"
+                title={t("performance.statAverageRating")}
                 value={stats.avg.toFixed(1)}
-                delta={`+${stats.thisMonth} in ${monthName()}`}
+                delta={t("performance.deltaInMonth", { num: stats.thisMonth, month: monthName() })}
                 stars={stats.avg}
               />
               <StatCard
-                title="Private Feedback"
+                title={t("performance.statPrivateFeedback")}
                 value={String(stats.privateFeedback.length)}
-                delta={stats.privateFeedback.length > 0 ? "Needs your reply" : "All caught up"}
+                delta={stats.privateFeedback.length > 0 ? t("performance.needsReply") : t("performance.allCaughtUp")}
                 tone={stats.privateFeedback.length > 0 ? "warn" : undefined}
               />
             </div>
@@ -205,52 +208,52 @@ export default function PerformancePage() {
                 <div className="card" key={s.site}>
                   <div className="row row--between">
                     <b>{s.site}</b>
-                    <span className="badge badge--green">{s.recommended}% recommended</span>
+                    <span className="badge badge--green">{t("performance.recommendedPercent", { percent: s.recommended })}</span>
                   </div>
                   <div className="row" style={{ marginTop: "0.6rem", gap: "1.6rem" }}>
-                    <Kpi label="Reviews" value={String(s.reviews)} />
-                    <Kpi label="Rating" value={`${s.rating} / 5`} />
-                    <Kpi label="TrustScore" value={String(s.trustScore)} />
+                    <Kpi label={t("performance.kpiReviews")} value={String(s.reviews)} />
+                    <Kpi label={t("performance.kpiRating")} value={`${s.rating} / 5`} />
+                    <Kpi label={t("performance.kpiTrustScore")} value={String(s.trustScore)} />
                   </div>
                   <div className="small muted" style={{ marginTop: "0.5rem" }}>
-                    +{s.gain} in {monthName()}
+                    {t("performance.deltaInMonth", { num: s.gain, month: monthName() })}
                   </div>
                 </div>
               ))}
 
               <div className="card goal">
-                <div className="card__title">Next Goal</div>
-                <div className="goal__level">{stats.needed > 0 ? "NEXT GOAL" : "GOAL REACHED"}</div>
+                <div className="card__title">{t("performance.nextGoal")}</div>
+                <div className="goal__level">{stats.needed > 0 ? t("performance.nextGoalLevel") : t("performance.goalReachedLevel")}</div>
                 <p style={{ fontWeight: 700, fontSize: 16 }}>
                   {stats.needed > 0 ? (
                     <>
-                      Achieve a 4.7 rating — you need{" "}
-                      <span className="goal__count">{stats.needed}</span> more 5-star reviews
+                      {t("performance.goalNeededBefore")}{" "}
+                      <span className="goal__count">{stats.needed}</span> {t("performance.goalNeededAfter")}
                     </>
                   ) : (
-                    "🎉 Goal reached — you're above a 4.7 rating!"
+                    t("performance.goalReached")
                   )}
                 </p>
                 <div className="goal__bar">
                   <div className="goal__fill" style={{ width: `${Math.min(100, (stats.avg / 5) * 100)}%` }} />
                 </div>
                 <div className="row row--between small muted">
-                  <span>Current {stats.avg.toFixed(1)}</span>
-                  <span>Target 4.7</span>
+                  <span>{t("performance.goalCurrent", { avg: stats.avg.toFixed(1) })}</span>
+                  <span>{t("performance.goalTarget")}</span>
                 </div>
                 <button
                   className="btn btn--brand btn--block"
                   style={{ marginTop: "0.8rem" }}
                   onClick={() => navigate("/settings/billing")}
                 >
-                  Level Up
+                  {t("performance.levelUp")}
                 </button>
               </div>
 
               <div className="card">
-                <div className="card__title">Feedback Summary</div>
+                <div className="card__title">{t("performance.feedbackSummary")}</div>
                 {stats.privateFeedback.length === 0 ? (
-                  <p className="muted">No customer feedback has been collected yet.</p>
+                  <p className="muted">{t("performance.feedbackEmpty")}</p>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                     {stats.privateFeedback.map((f) => (
@@ -280,28 +283,28 @@ export default function PerformancePage() {
         !hasReviews ? (
           <div className="card" style={{ marginTop: "1.1rem", padding: "2.4rem 1.5rem", textAlign: "center" }}>
             <div style={{ fontSize: 34 }}>🤖</div>
-            <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>AI Sentiment Analysis</h2>
+            <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>{t("performance.sentimentTitle")}</h2>
             <p className="muted" style={{ maxWidth: 460, margin: "0 auto" }}>
-              No customer feedback has been collected yet.
+              {t("performance.feedbackEmpty")}
             </p>
           </div>
         ) : !sentiment ? (
-          <Spinner label="Loading sentiment…" />
+          <Spinner label={t("performance.loadingSentiment")} />
         ) : (
           <div className="grid" style={{ marginTop: "1.1rem" }}>
             <div className="card">
               <div className="row row--between wrap">
                 <div className="card__title" style={{ marginBottom: 0 }}>
-                  AI Sentiment Analysis · updated {sentiment.updatedAt}
+                  {t("performance.sentimentUpdated", { date: sentiment.updatedAt })}
                 </div>
-                <span className="small muted">Last updated on: {sentiment.updatedAt}</span>
+                <span className="small muted">{t("performance.lastUpdated", { date: sentiment.updatedAt })}</span>
               </div>
               <p style={{ marginTop: "0.7rem" }}>{sentiment.summary}</p>
             </div>
             <div className="grid grid--2">
               <div className="card">
                 <div className="card__title" style={{ color: "var(--ds-main-green-dark)" }}>
-                  What's Going Well
+                  {t("performance.whatsGoingWell")}
                 </div>
                 <ul className="bullets">
                   {sentiment.whatsGoingWell.map((w) => (
@@ -311,7 +314,7 @@ export default function PerformancePage() {
               </div>
               <div className="card">
                 <div className="card__title" style={{ color: "var(--ds-danger)" }}>
-                  Areas to Improve
+                  {t("performance.areasToImprove")}
                 </div>
                 <ul className="bullets">
                   {sentiment.areasToImprove.map((w) => (
@@ -321,13 +324,13 @@ export default function PerformancePage() {
               </div>
             </div>
             <div className="card">
-              <div className="card__title">Action Plan</div>
+              <div className="card__title">{t("performance.actionPlan")}</div>
               <table className="ct__table">
                 <thead>
                   <tr>
-                    <th>Horizon</th>
-                    <th>Task</th>
-                    <th>Priority</th>
+                    <th>{t("performance.horizon")}</th>
+                    <th>{t("performance.task")}</th>
+                    <th>{t("performance.priority")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -357,40 +360,36 @@ export default function PerformancePage() {
       {tab === "ranking" && (
         <div className="grid" style={{ marginTop: "1.1rem" }}>
           <div className="card">
-            <div className="card__title">Competitor Analysis</div>
+            <div className="card__title">{t("performance.competitorAnalysis")}</div>
             <p className="small muted" style={{ marginTop: "-0.3rem" }}>
-              This chart compares your reviews and rating with nearby competitors. Businesses in the top-right
-              have more reviews, higher ratings, and better visibility for your primary keyword. Click on the
-              dots to see each business.
+              {t("performance.competitorChartDesc")}
             </p>
-            <ScatterChart competitors={competitors} you={hasReviews ? { name: business?.name ?? "You", reviews: stats.publicCount, rating: stats.avg } : null} />
+            <ScatterChart competitors={competitors} you={hasReviews ? { name: business?.name ?? t("performance.you"), reviews: stats.publicCount, rating: stats.avg } : null} />
             <div className="row" style={{ gap: "1.2rem", marginTop: "0.6rem" }}>
               <span className="row small" style={{ gap: "0.35rem" }}>
-                <span className="dot" style={{ background: "var(--brand)" }} /> You
+                <span className="dot" style={{ background: "var(--brand)" }} /> {t("performance.you")}
               </span>
               <span className="row small" style={{ gap: "0.35rem" }}>
-                <span className="dot" style={{ background: "#94a3b8" }} /> Competitors
+                <span className="dot" style={{ background: "#94a3b8" }} /> {t("performance.competitors")}
               </span>
             </div>
             <p className="small muted" style={{ marginTop: "0.6rem" }}>
-              Businesses positioned higher and further to the right demonstrate stronger overall performance,
-              combining higher customer ratings with a greater number of reviews.
+              {t("performance.competitorChartNote")}
             </p>
             <div className="grid grid--2" style={{ marginTop: "0.9rem" }}>
               {[QUADRANTS.topLeft, QUADRANTS.topRight, QUADRANTS.bottomLeft, QUADRANTS.bottomRight].map((q) => (
                 <div key={q.title} className="quad">
-                  <b className="small">{q.title}</b>
-                  <span className="small muted">{q.description}</span>
+                  <b className="small">{t(`performance.${q.title}`)}</b>
+                  <span className="small muted">{t(`performance.${q.description}`)}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="card">
-            <div className="card__title">Review Score Ranking</div>
+            <div className="card__title">{t("performance.reviewScoreRanking")}</div>
             <p className="small muted" style={{ marginTop: "-0.3rem" }}>
-              Here you can see your business and your competitors ranked by Review Score, a value from 0 to 10
-              based on the number of reviews and the average rating.
+              {t("performance.reviewScoreRankingDesc")}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.7rem" }}>
               {ranked.map((p, i) => {
@@ -412,12 +411,12 @@ export default function PerformancePage() {
                       <span style={{ fontWeight: p.isYou ? 700 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {p.name}
                       </span>
-                      {p.isYou && <span className="badge badge--brand">You</span>}
+                      {p.isYou && <span className="badge badge--brand">{t("performance.you")}</span>}
                     </span>
                     <span className="row small muted" style={{ gap: "0.9rem", whiteSpace: "nowrap" }}>
-                      <span>{p.reviews} Reviews</span>
+                      <span>{t("performance.reviewsCount", { num: p.reviews })}</span>
                       <span>★ {p.rating.toFixed(1)}</span>
-                      <span className={`badge ${tier.cls}`} title={tier.description}>
+                      <span className={`badge ${tier.cls}`} title={t(`performance.${tier.description}`)}>
                         {p.score.toFixed(1)}
                       </span>
                     </span>
@@ -426,37 +425,35 @@ export default function PerformancePage() {
               })}
             </div>
             <div className="grid grid--2" style={{ marginTop: "0.9rem" }}>
-              {RANK_TIERS.map((t) => (
-                <div key={t.key} className="quad">
+              {RANK_TIERS.map((tier) => (
+                <div key={tier.key} className="quad">
                   <b className="small">
-                    <span className={`badge ${t.cls}`} style={{ marginRight: "0.4rem" }}>
-                      {t.label}
+                    <span className={`badge ${tier.cls}`} style={{ marginRight: "0.4rem" }}>
+                      {t(`performance.${tier.label}`)}
                     </span>
-                    {t.min === 8 ? "8–10" : t.min === 6 ? "6–8" : t.min === 4 ? "4–6" : "0–4"}
+                    {tier.min === 8 ? "8–10" : tier.min === 6 ? "6–8" : tier.min === 4 ? "4–6" : "0–4"}
                   </b>
-                  <span className="small muted">{t.description}</span>
+                  <span className="small muted">{t(`performance.${tier.description}`)}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="card">
-            <div className="card__title">Keyword &amp; Search Area</div>
+            <div className="card__title">{t("performance.keywordSearchArea")}</div>
             <p className="small muted" style={{ marginTop: "-0.3rem" }}>
-              These settings define how your visibility on Google Maps is analyzed. The keyword represents the
-              search term used by potential customers, while the map radius determines the geographic area
-              where your ranking is measured.
+              {t("performance.keywordSearchAreaDesc")}
             </p>
             <div className="row" style={{ gap: "2.4rem", marginTop: "0.7rem" }}>
-              <Kpi label="Search Keyword" value={availableKeywords()[0]} />
-              <Kpi label="Map Radius" value="5 km" />
+              <Kpi label={t("performance.searchKeyword")} value={availableKeywords()[0]} />
+              <Kpi label={t("performance.mapRadius")} value="5 km" />
             </div>
             <Link
               to="/visibility/maps-ranking"
               className="btn btn--ghost btn--sm"
               style={{ marginTop: "0.9rem", display: "inline-block" }}
             >
-              Configure report settings
+              {t("performance.configureReport")}
             </Link>
           </div>
         </div>
@@ -465,44 +462,44 @@ export default function PerformancePage() {
       {/* ---------------- Google Performance ---------------- */}
       {tab === "google" && (
         !gperf ? (
-          <Spinner label="Loading Google performance…" />
+          <Spinner label={t("performance.loadingGoogle")} />
         ) : (
           <div className="grid" style={{ marginTop: "1.1rem" }}>
             <div className="grid grid--3">
-              <MetricCard title="Search impressions" value={fmt(gperf.searchViews)} delta={gperf.delta.search} />
-              <MetricCard title="Maps impressions" value={fmt(gperf.mapsViews)} delta={gperf.delta.maps} />
-              <MetricCard title="Website clicks" value={fmt(gperf.websiteClicks)} delta={gperf.delta.website} />
-              <MetricCard title="Call clicks" value={fmt(gperf.callClicks)} delta={gperf.delta.calls} />
-              <MetricCard title="Direction requests" value={fmt(gperf.directionRequests)} delta={gperf.delta.directions} />
-              <MetricCard title="Customer conversations" value={fmt(gperf.conversations)} delta={gperf.delta.conversations} />
+              <MetricCard title={t("performance.metricSearchImpressions")} value={fmt(gperf.searchViews)} delta={gperf.delta.search} />
+              <MetricCard title={t("performance.metricMapsImpressions")} value={fmt(gperf.mapsViews)} delta={gperf.delta.maps} />
+              <MetricCard title={t("performance.metricWebsiteClicks")} value={fmt(gperf.websiteClicks)} delta={gperf.delta.website} />
+              <MetricCard title={t("performance.metricCallClicks")} value={fmt(gperf.callClicks)} delta={gperf.delta.calls} />
+              <MetricCard title={t("performance.metricDirectionRequests")} value={fmt(gperf.directionRequests)} delta={gperf.delta.directions} />
+              <MetricCard title={t("performance.metricConversations")} value={fmt(gperf.conversations)} delta={gperf.delta.conversations} />
             </div>
 
             <div className="card">
               <div className="row row--between">
-                <div className="card__title" style={{ marginBottom: 0 }}>Impressions</div>
+                <div className="card__title" style={{ marginBottom: 0 }}>{t("performance.impressions")}</div>
                 <div className="row" style={{ gap: "1rem" }}>
                   <span className="row small" style={{ gap: "0.35rem" }}>
-                    <span className="dot" style={{ background: "var(--brand)" }} /> Search
+                    <span className="dot" style={{ background: "var(--brand)" }} /> {t("performance.legendSearch")}
                   </span>
                   <span className="row small" style={{ gap: "0.35rem" }}>
-                    <span className="dot" style={{ background: "var(--brand-tint)", border: "1px solid var(--brand)" }} /> Maps
+                    <span className="dot" style={{ background: "var(--brand-tint)", border: "1px solid var(--brand)" }} /> {t("performance.legendMaps")}
                   </span>
                 </div>
               </div>
               <BarChart daily={gperf.daily} />
               <p className="small muted" style={{ marginTop: "0.4rem" }}>
-                Last 30 days of Google Search and Google Maps impressions on your Business Profile.
+                {t("performance.impressionsDesc")}
               </p>
             </div>
 
             <div className="card">
-              <div className="card__title">Top search keywords</div>
+              <div className="card__title">{t("performance.topKeywords")}</div>
               <table className="ct__table">
                 <thead>
                   <tr>
-                    <th>Keyword</th>
-                    <th>Views</th>
-                    <th>Avg. position</th>
+                    <th>{t("performance.keyword")}</th>
+                    <th>{t("performance.views")}</th>
+                    <th>{t("performance.avgPosition")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -542,19 +539,20 @@ export default function PerformancePage() {
 /* ---------------- shared bits ---------------- */
 
 function EmptyReviews() {
+  const { t } = useTranslation();
   return (
     <div className="card" style={{ marginTop: "1.1rem", padding: "2.6rem 1.5rem", textAlign: "center" }}>
       <div style={{ fontSize: 34 }}>⭐</div>
-      <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>No Reviews Yet</h2>
+      <h2 style={{ margin: "0.5rem 0 0.3rem", fontSize: 20 }}>{t("performance.emptyTitle")}</h2>
       <p className="muted" style={{ maxWidth: 460, margin: "0 auto" }}>
-        Reviews will appear here once available.
+        {t("performance.emptyDesc")}
       </p>
       <div className="row" style={{ justifyContent: "center", marginTop: "1.1rem", gap: "0.6rem" }}>
         <Link to="/reputation/link" className="btn btn--brand">
-          Set up your Review Link
+          {t("performance.setupReviewLink")}
         </Link>
         <Link to="/reviews" className="btn btn--soft">
-          Go to Reviews
+          {t("performance.goToReviews")}
         </Link>
       </div>
     </div>
@@ -616,6 +614,7 @@ function ScatterChart({
   competitors: { name: string; reviews: number; rating: number }[];
   you: { name: string; reviews: number; rating: number } | null;
 }) {
+  const { t } = useTranslation();
   const W = 640, H = 360;
   const m = { l: 46, r: 18, t: 18, b: 44 };
   const points = you ? [...competitors, you] : competitors;
@@ -637,7 +636,7 @@ function ScatterChart({
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", marginTop: "0.7rem" }} role="img"
-      aria-label="Competitor analysis scatter chart">
+      aria-label={t("performance.scatterAria")}>
       {/* quadrant tints */}
       <rect x={m.l} y={m.t} width={vx - m.l} height={hy - m.t} fill="rgba(59,130,246,.05)" />
       <rect x={vx} y={m.t} width={W - m.r - vx} height={hy - m.t} fill="rgba(51,176,116,.07)" />
@@ -654,16 +653,16 @@ function ScatterChart({
 
       {/* quadrant labels */}
       <text x={m.l + 8} y={m.t + 14} fontSize="10" fontWeight="700" fill="#64748b" letterSpacing="0.06em">
-        HIDDEN CHAMPIONS
+        {t("performance.scatterQuadHiddenChampions")}
       </text>
       <text x={W - m.r - 8} y={m.t + 14} fontSize="10" fontWeight="700" fill="#64748b" letterSpacing="0.06em" textAnchor="end">
-        MARKET LEADER
+        {t("performance.scatterQuadMarketLeader")}
       </text>
       <text x={m.l + 8} y={H - m.b - 8} fontSize="10" fontWeight="700" fill="#94a3b8" letterSpacing="0.06em">
-        LOW VISIBILITY
+        {t("performance.scatterQuadLowVisibility")}
       </text>
       <text x={W - m.r - 8} y={H - m.b - 8} fontSize="10" fontWeight="700" fill="#94a3b8" letterSpacing="0.06em" textAnchor="end">
-        REPUTATION RISK
+        {t("performance.scatterQuadReputationRisk")}
       </text>
 
       {/* tick labels */}
@@ -678,26 +677,26 @@ function ScatterChart({
         </text>
       ))}
       <text x={(m.l + W - m.r) / 2} y={H - 8} fontSize="11" fill="#475569" textAnchor="middle" fontWeight="600">
-        Number of Reviews
+        {t("performance.axisReviews")}
       </text>
       <text
         x={14} y={(m.t + H - m.b) / 2} fontSize="11" fill="#475569" textAnchor="middle" fontWeight="600"
         transform={`rotate(-90 14 ${(m.t + H - m.b) / 2})`}
       >
-        Average Rating
+        {t("performance.axisRating")}
       </text>
 
       {/* competitor dots */}
       {competitors.map((c) => (
         <circle key={c.name} cx={sx(c.reviews)} cy={sy(c.rating)} r="7" fill="#94a3b8" fillOpacity="0.9">
-          <title>{`${c.name} — ${c.reviews} Reviews · ★ ${c.rating.toFixed(1)} · Review Score ${reviewScore(c.reviews, c.rating).toFixed(1)}`}</title>
+          <title>{t("performance.dotTooltip", { name: c.name, reviews: c.reviews, rating: c.rating.toFixed(1), score: reviewScore(c.reviews, c.rating).toFixed(1) })}</title>
         </circle>
       ))}
 
       {/* your dot */}
       {you && (
         <circle cx={sx(you.reviews)} cy={sy(you.rating)} r="9" fill="var(--brand)" stroke="#fff" strokeWidth="2.5">
-          <title>{`${you.name} — ${you.reviews} Reviews · ★ ${you.rating.toFixed(1)} · Review Score ${reviewScore(you.reviews, you.rating).toFixed(1)}`}</title>
+          <title>{t("performance.dotTooltip", { name: you.name, reviews: you.reviews, rating: you.rating.toFixed(1), score: reviewScore(you.reviews, you.rating).toFixed(1) })}</title>
         </circle>
       )}
     </svg>
@@ -707,6 +706,7 @@ function ScatterChart({
 /* ---------------- 30-day stacked bars ---------------- */
 
 function BarChart({ daily }: { daily: { date: string; search: number; maps: number }[] }) {
+  const { t } = useTranslation();
   const W = 640, H = 240;
   const m = { l: 44, r: 12, t: 14, b: 34 };
   const max = Math.max(...daily.map((d) => d.search + d.maps), 1);
@@ -718,7 +718,7 @@ function BarChart({ daily }: { daily: { date: string; search: number; maps: numb
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", marginTop: "0.5rem" }} role="img"
-      aria-label="Daily Google impressions, last 30 days">
+      aria-label={t("performance.barAria")}>
       {[0, yMax / 2, yMax].map((t) => (
         <g key={t}>
           <line x1={m.l} y1={y(t)} x2={W - m.r} y2={y(t)} stroke="#e2e8f0" />
@@ -734,7 +734,7 @@ function BarChart({ daily }: { daily: { date: string; search: number; maps: numb
         const barW = Math.max(2, bw - 3);
         return (
           <g key={`${d.date}-${i}`}>
-            <title>{`${d.date} — Search ${d.search} · Maps ${d.maps}`}</title>
+            <title>{t("performance.barTooltip", { date: d.date, search: d.search, maps: d.maps })}</title>
             <rect x={x + 1.5} y={y(d.search)} width={barW} height={searchH} fill="var(--brand)" rx="1.5" />
             <rect x={x + 1.5} y={y(d.search + d.maps)} width={barW} height={mapsH} fill="var(--brand-tint)" stroke="var(--brand)" strokeWidth="0.75" rx="1.5" />
             {i % 5 === 0 && (

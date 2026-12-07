@@ -35,7 +35,7 @@ export default function LoginPage() {
         setMagicSent(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("login.somethingWentWrong"));
     } finally {
       setBusy(false);
     }
@@ -43,7 +43,7 @@ export default function LoginPage() {
 
   async function handleForgot() {
     if (!emailValid) {
-      toast(t("login.email") + ": enter a valid email first");
+      toast(t("login.emailFirst", { field: t("login.email") }));
       return;
     }
     await sendMagicLink(email);
@@ -64,7 +64,7 @@ export default function LoginPage() {
               await completeMagicLink(email);
               navigate("/", { replace: true });
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Something went wrong.");
+              setError(err instanceof Error ? err.message : t("login.somethingWentWrong"));
             } finally {
               setBusy(false);
             }
@@ -125,7 +125,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 className="login__eye"
-                aria-label="Toggle password visibility"
+                aria-label={t("login.togglePassword")}
                 onClick={() => setShowPassword((v) => !v)}
                 tabIndex={-1}
               >
@@ -138,7 +138,7 @@ export default function LoginPage() {
         {error && <p className="login__error">{error}</p>}
 
         <button className="btn btn--pill btn--block login__submit" type="submit" disabled={busy || !emailValid}>
-          {busy ? "…" : mode === "password" ? `${t("login.submit")} →` : `Send link →`}
+          {busy ? "…" : mode === "password" ? `${t("login.submit")} →` : t("login.sendLink")}
         </button>
 
         <button type="button" className="login__link login__link--left" onClick={handleForgot}>
@@ -150,7 +150,7 @@ export default function LoginPage() {
           className="login__link login__link--left"
           onClick={() => setMode(mode === "password" ? "magic" : "password")}
         >
-          {mode === "password" ? t("login.magic") : t("login.title") + " with password"}
+          {mode === "password" ? t("login.magic") : t("login.withPassword", { title: t("login.title") })}
         </button>
       </form>
 

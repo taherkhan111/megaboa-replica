@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetReviewLink } from "../lib/engagementApi";
 import { businessName, businessSlug } from "../lib/scope";
 
@@ -11,14 +12,15 @@ import { businessName, businessSlug } from "../lib/scope";
 type Stage = "experience" | "review" | "contact" | "thanks-public" | "thanks-private";
 
 const STEPS: { id: Stage; title: string }[] = [
-  { id: "experience", title: "Experience Page" },
-  { id: "review", title: "Review Page" },
-  { id: "contact", title: "Contact Page" },
-  { id: "thanks-public", title: "Thank You (public)" },
-  { id: "thanks-private", title: "Thank You (private)" },
+  { id: "experience", title: "stepExperience" },
+  { id: "review", title: "stepReview" },
+  { id: "contact", title: "stepContact" },
+  { id: "thanks-public", title: "stepThanksPublic" },
+  { id: "thanks-private", title: "stepThanksPrivate" },
 ];
 
 export default function ReviewLinkPreview() {
+  const { t } = useTranslation();
   const { data: link } = useQuery({ queryKey: ["review-link"], queryFn: apiGetReviewLink });
   const shortUrl = link?.shortUrl ?? `review.${businessSlug()}.co/r/${businessSlug()}`;
   const [stage, setStage] = useState<Stage>("experience");
@@ -45,21 +47,21 @@ export default function ReviewLinkPreview() {
     <div className="fl">
       <div className="fl__chrome">
         <span className="fl__url">{shortUrl}</span>
-        <a className="fl__close" href="/" >✕ close preview</a>
+        <a className="fl__close" href="/" >{t("link.closePreview")}</a>
       </div>
 
       <div className="fl__stage">
         <div className="fl__dots">
           {STEPS.map((s, i) => (
-            <span key={s.id} className={`fl__dot ${i === stepIdx ? "is-active" : ""}`} title={s.title} />
+            <span key={s.id} className={`fl__dot ${i === stepIdx ? "is-active" : ""}`} title={t(`link.${s.title}`)} />
           ))}
         </div>
 
         {stage === "experience" && (
           <div className="fl__card">
             <div className="fl__logo">☀️ {businessName()}</div>
-            <h1>How was your experience?</h1>
-            <p className="muted">Your feedback helps us get better — it only takes a second.</p>
+            <h1>{t("link.expTitle")}</h1>
+            <p className="muted">{t("link.expBody")}</p>
             <div className="fl__stars">
               {[1, 2, 3, 4, 5].map((s) => (
                 <button
@@ -68,22 +70,22 @@ export default function ReviewLinkPreview() {
                   onMouseEnter={() => setHover(s)}
                   onMouseLeave={() => setHover(0)}
                   onClick={() => chooseRating(s)}
-                  aria-label={`${s} stars`}
+                  aria-label={t("link.starsAria", { n: s })}
                 >
                   ★
                 </button>
               ))}
             </div>
-            <p className="small muted">Tap a star to continue</p>
+            <p className="small muted">{t("link.tapStar")}</p>
           </div>
         )}
 
         {stage === "review" && (
           <div className="fl__card">
             <div className="fl__logo">☀️ {businessName()}</div>
-            <h1>Wonderful! Tell the world 🌟</h1>
+            <h1>{t("link.reviewTitle")}</h1>
             <p className="muted">
-              You rated us {rating}★ — would you share that on Google? AI can help you draft it.
+              {t("link.reviewBody", { n: rating })}
             </p>
             <div className="fl__ratingRow">
               {[1, 2, 3, 4, 5].map((s) => (
@@ -93,39 +95,39 @@ export default function ReviewLinkPreview() {
             <textarea
               className="textarea"
               rows={4}
-              placeholder="Write your review… (the AI Review Suggestion would pre-fill this)"
+              placeholder={t("link.reviewPlaceholder")}
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
             />
             <div className="row">
               <button className="btn btn--brand" disabled={reviewText.trim().length < 5} onClick={() => setStage("thanks-public")}>
-                Post review on Google →
+                {t("link.postOnGoogle")}
               </button>
-              <button className="btn btn--ghost" onClick={restart}>Start over</button>
+              <button className="btn btn--ghost" onClick={restart}>{t("link.startOver")}</button>
             </div>
-            <p className="small muted">Demo — no review is actually published.</p>
+            <p className="small muted">{t("link.demoNote")}</p>
           </div>
         )}
 
         {stage === "contact" && (
           <div className="fl__card fl__card--private">
             <div className="fl__logo">☀️ {businessName()}</div>
-            <h1>We're sorry we missed the mark</h1>
+            <h1>{t("link.sorryTitle")}</h1>
             <p className="muted">
-              {rating > 0 ? `You rated us ${rating}★. ` : ""}Tell us what happened and management will reach out directly — this stays private.
+              {rating > 0 ? t("link.ratedPrefix", { n: rating }) : ""}{t("link.sorryBody")}
             </p>
             <textarea
               className="textarea"
               rows={4}
-              placeholder="What went wrong?"
+              placeholder={t("link.whatWrong")}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
             <div className="row">
               <button className="btn btn--brand" disabled={message.trim().length < 5} onClick={() => setStage("thanks-private")}>
-                Send privately →
+                {t("link.sendPrivately")}
               </button>
-              <button className="btn btn--ghost" onClick={restart}>Start over</button>
+              <button className="btn btn--ghost" onClick={restart}>{t("link.startOver")}</button>
             </div>
           </div>
         )}
@@ -133,18 +135,18 @@ export default function ReviewLinkPreview() {
         {stage === "thanks-public" && (
           <div className="fl__card">
             <div className="fl__big">🎉</div>
-            <h1>Thank you, {rating >= 4 ? "friend" : ""}!</h1>
-            <p className="muted">Your {rating}★ review would now be live on Google. You're helping other customers discover us.</p>
-            <button className="btn btn--ghost" onClick={restart}>Restart preview</button>
+            <h1>{t("link.thanksPublicTitle", { name: rating >= 4 ? t("link.friend") : "" })}</h1>
+            <p className="muted">{t("link.thanksPublicBody", { n: rating })}</p>
+            <button className="btn btn--ghost" onClick={restart}>{t("link.restartPreview")}</button>
           </div>
         )}
 
         {stage === "thanks-private" && (
           <div className="fl__card">
             <div className="fl__big">💌</div>
-            <h1>Message received</h1>
-            <p className="muted">Your feedback went straight to management — we'll reply by email within 24 hours.</p>
-            <button className="btn btn--ghost" onClick={restart}>Restart preview</button>
+            <h1>{t("link.thanksPrivateTitle")}</h1>
+            <p className="muted">{t("link.thanksPrivateBody")}</p>
+            <button className="btn btn--ghost" onClick={restart}>{t("link.restartPreview")}</button>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiGetWebsite } from "../lib/visibilityApi";
 import { THEMES } from "../lib/visibilityApi";
 import { apiGetReviews } from "../lib/coreApi";
@@ -10,12 +11,13 @@ import { Spinner, Stars } from "../components/ui";
  * renders the site exactly as configured in the builder.
  */
 export default function WebsitePreviewPage() {
+  const { t } = useTranslation();
   const { data: s, isLoading } = useQuery({ queryKey: ["website"], queryFn: apiGetWebsite });
   const { data: liveReviews = [] } = useQuery({ queryKey: ["reviews"], queryFn: apiGetReviews });
 
-  if (isLoading || !s) return <Spinner label="Loading site…" />;
+  if (isLoading || !s) return <Spinner label={t("website.loadingSite")} />;
 
-  const theme = THEMES.find((t) => t.id === s.theme) ?? THEMES[0];
+  const theme = THEMES.find((th) => th.id === s.theme) ?? THEMES[0];
   const visible = s.sections.filter((x) => x.visible).map((x) => x.key);
   const serif = s.template === "elegant";
   const tall = s.template === "social";
@@ -82,7 +84,7 @@ export default function WebsitePreviewPage() {
     <div className="wpp" style={{ background: theme.bg, color: theme.accent, fontFamily: serif ? "Georgia, 'Times New Roman', serif" : undefined }}>
       <div className="wpp__chrome">
         <span className="fl__url">{s.customDomain || `${s.subdomain}.megaboa.site`}</span>
-        <a className="fl__close" href="/visibility/website">✕ close preview</a>
+        <a className="fl__close" href="/visibility/website">{t("website.closePreview")}</a>
       </div>
 
       <div className="wpp__site">
@@ -90,7 +92,7 @@ export default function WebsitePreviewPage() {
           <nav className="wpp__nav">
             <b>☀️ {name}</b>
             <span className="row" style={{ gap: "1.1rem", fontSize: 13.5 }}>
-              <a href="#services">Services</a><a href="#hours">Hours</a><a href="#contact">Contact</a>
+              <a href="#services">{t("website.pvServices")}</a><a href="#hours">{t("website.pvHours")}</a><a href="#contact">{t("website.pvContact")}</a>
             </span>
           </nav>
         )}
@@ -103,8 +105,8 @@ export default function WebsitePreviewPage() {
                 {coverSub}
               </p>
               <div className="row" style={{ gap: ".6rem", marginTop: "1.1rem" }}>
-                <span className="wpp__btn" style={{ background: "#fff", color: theme.accent }}>{demo ? "Order ahead" : "Get in touch"}</span>
-                <span className="wpp__btn" style={{ border: "1.5px solid rgba(255,255,255,.8)", color: "#fff" }}>Get directions</span>
+                <span className="wpp__btn" style={{ background: "#fff", color: theme.accent }}>{demo ? t("website.pvOrderAhead") : t("website.pvGetInTouch")}</span>
+                <span className="wpp__btn" style={{ border: "1.5px solid rgba(255,255,255,.8)", color: "#fff" }}>{t("website.pvGetDirections")}</span>
               </div>
             </header>
           )}
@@ -119,7 +121,7 @@ export default function WebsitePreviewPage() {
         <main className="wpp__main">
           {visible.includes("services") && (
             <section id="services" className="wpp__section">
-              <h2>Services</h2>
+              <h2>{t("website.pvServices")}</h2>
               <div className="wpp__cards">
                 {serviceCards.map(([t, d]) => (
                   <div key={t} className="wpp__card">
@@ -133,7 +135,7 @@ export default function WebsitePreviewPage() {
 
           {visible.includes("reviews") && reviewQuotes.length > 0 && (
             <section className="wpp__section">
-              <h2>What people say</h2>
+              <h2>{t("website.pvWhatPeopleSay")}</h2>
               {reviewQuotes.map(([n, t, st]) => (
                 <div key={n as string} className="wpp__review">
                   <Stars rating={st as number} />
@@ -145,7 +147,7 @@ export default function WebsitePreviewPage() {
 
           {visible.includes("hours") && (
             <section id="hours" className="wpp__section">
-              <h2>Hours</h2>
+              <h2>{t("website.pvHours")}</h2>
               <table className="wpp__hours">
                 <tbody>
                   {hourRows.map(([d, h]) => (
@@ -158,12 +160,12 @@ export default function WebsitePreviewPage() {
 
           {visible.includes("map") && (
             <section className="wpp__section">
-              <h2>Find us</h2>
+              <h2>{t("website.pvFindUs")}</h2>
               <div className="wpp__map">
                 <span style={{ fontSize: 30 }}>📍</span>
-                <b>{demo ? "142 Atlantic Ave, Brooklyn, NY 11201" : biz?.locations[0] ?? "Add your address"}</b>
+                <b>{demo ? "142 Atlantic Ave, Brooklyn, NY 11201" : biz?.locations[0] ?? t("website.pvAddAddress")}</b>
                 <span className="small" style={{ opacity: .75 }}>
-                  {demo ? "Between Smith St & Court St · 4 min from Borough Hall" : "Full address syncs from your Google Business Profile."}
+                  {demo ? "Between Smith St & Court St · 4 min from Borough Hall" : t("website.pvAddressSync")}
                 </span>
               </div>
             </section>
@@ -171,7 +173,7 @@ export default function WebsitePreviewPage() {
 
           {visible.includes("faq") && (
             <section className="wpp__section">
-              <h2>Questions</h2>
+              <h2>{t("website.pvQuestions")}</h2>
               {faqs.map(([q, a]) => (
                 <details key={q} className="wpp__faq">
                   <summary>{q}</summary>
@@ -183,19 +185,19 @@ export default function WebsitePreviewPage() {
 
           {visible.includes("contact") && (
             <section id="contact" className="wpp__section">
-              <h2>Contact us</h2>
+              <h2>{t("website.pvContactUs")}</h2>
               <form className="wpp__form" onSubmit={(e) => e.preventDefault()}>
-                <input className="input" placeholder="Your name" />
-                <input className="input" placeholder="Email" />
-                <textarea className="textarea" rows={4} placeholder="Message" />
-                <button className="btn btn--brand" type="submit" style={{ alignSelf: "flex-start" }}>Send message</button>
+                <input className="input" placeholder={t("website.pvYourName")} />
+                <input className="input" placeholder={t("common.email")} />
+                <textarea className="textarea" rows={4} placeholder={t("website.pvMessage")} />
+                <button className="btn btn--brand" type="submit" style={{ alignSelf: "flex-start" }}>{t("website.pvSendMessage")}</button>
               </form>
             </section>
           )}
 
           {visible.includes("blog") && (
             <section className="wpp__section">
-              <h2>From the blog</h2>
+              <h2>{t("website.pvFromTheBlog")}</h2>
               <div className="wpp__cards">
                 {blogPosts.map(([t, d]) => (
                   <div key={t} className="wpp__card"><b>{t}</b><p className="small" style={{ margin: ".3rem 0 0", opacity: .8 }}>{d}</p></div>
