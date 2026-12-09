@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "node scripts/start.mjs",
+    "tunnel": "node scripts/tunnel.mjs",
     "test": "node --import tsx --test server/test/api.test.ts",
     "test:e2e": "playwright test",
     "pretest": "node scripts/check-i18n.mjs",

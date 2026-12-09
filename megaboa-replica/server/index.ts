@@ -92,4 +92,14 @@ startBackups();
 
 app.listen(PORT, "127.0.0.1", () => {
   console.log(`[api] listening on http://127.0.0.1:${PORT}`);
+  // Loopback-only bind: reach it from outside via a tunnel/reverse proxy
+  // (npm run tunnel), never by exposing the port directly.
+  const allow = (process.env.SIGNUP_ALLOWLIST ?? "").split(",").filter((s) => s.trim());
+  console.log(
+    allow.length > 0
+      ? `[api] signup restricted to ${allow.length} allowlisted address(es) (SIGNUP_ALLOWLIST)`
+      : "[api] signup open — set SIGNUP_ALLOWLIST=a@b.c to restrict who can create accounts",
+  );
+  const owners = (process.env.BACKUP_OWNER ?? "").split(",").filter((s) => s.trim());
+  if (owners.length > 0) console.log(`[api] backup export/restore restricted to ${owners.length} owner(s) (BACKUP_OWNER)`);
 });

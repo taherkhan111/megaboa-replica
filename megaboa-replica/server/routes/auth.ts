@@ -6,9 +6,27 @@ import { commit, db } from "../store";
  * Auth routes — password login, magic link, session validation, logout.
  * Sessions are bearer tokens persisted in the JSON store; any valid email +
  * (password ≥ 4 chars) signs in, mirroring the original mock semantics.
+ *
+ * Public hosting: set SIGNUP_ALLOWLIST="a@b.c, d@e.f" and only those
+ * addresses may *create* an account (login, magic-link request and verify
+ * all consult it before the first sign-in). Existing accounts keep working;
+ * unset = open signup (local/dev default).
  */
 
 export const authRouter = Router();
+
+const INVITE_ONLY = "Invite-only deployment: that email address is not on the allowlist.";
+
+/** True when `email` may create an account (open mode, allowlisted, or already a user). */
+function canCreateAccount(email: string): boolean {
+  const allow = (process.env.SIGNUP_ALLOWLIST ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (allow.length === 0) return true; // open signup
+  if (db().users.some((u) => u.email === email)) return true; // existing accounts keep working
+  return allow.includes(email);
+}
 
 function issueSession(email: string): string {
   const token = randomUUID();
@@ -27,6 +45,9 @@ authRouter.post("/login", (req, res) => {
     return res.status(401).json({ error: "Invalid credentials. Please try again." });
   }
   const normalized = email.trim().toLowerCase();
+  if (!canCreateAccount(normalized)) {
+    return res.status(403).json({ error: INVITE_ONLY });
+  }
   if (!db().users.some((u) => u.email === normalized)) {
     commit((store) => {
       store.users.push({ email: normalized, createdAt: new Date().toISOString() });
@@ -40,9 +61,13 @@ authRouter.post("/magic-link", (req, res) => {
   if (!email || !email.includes("@")) {
     return res.status(400).json({ error: "Enter a valid email address." });
   }
+  const normalized = email.trim().toLowerCase();
+  if (!canCreateAccount(normalized)) {
+    return res.status(403).json({ error: INVITE_ONLY });
+  }
   const token = randomUUID();
   commit((store) => {
-    store.magicLinks.push({ token, email: email.trim().toLowerCase(), createdAt: new Date().toISOString() });
+    store.magicLinks.push({ token, email: normalized, createdAt: new Date().toISOString() });
   });
   // In a real backend this is where the email with the link would go.
   res.json({ token });
@@ -51,6 +76,9 @@ authRouter.post("/magic-link", (req, res) => {
 authRouter.post("/verify", (req, res) => {
   const { email, token } = (req.body ?? {}) as { email?: string; token?: string };
   const normalized = email?.trim().toLowerCase();
+  if (normalized && !canCreateAccount(normalized)) {
+    return res.status(403).json({ error: INVITE_ONLY });
+  }
   const link = db().magicLinks.find((m) => m.token === token && m.email === normalized);
   if (!link) return res.status(401).json({ error: "This magic link is invalid or has expired." });
   commit((store) => {

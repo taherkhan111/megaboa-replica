@@ -1050,3 +1050,89 @@ describe("logout", () => {
     assert.equal((await api("/auth/session")).status, 200);
   });
 });
+
+/* ==================================== signup allowlist (public hosting) */
+
+describe("signup allowlist (public hosting)", () => {
+  // A second server instance booted invite-only, to exercise the
+  // SIGNUP_ALLOWLIST gate that protects a publicly tunneled deployment.
+  const PORT2 = 5200;
+  const BASE2 = `http://127.0.0.1:${PORT2}/api`;
+  let child2: ChildProcess | null = null;
+  let tmp2 = "";
+
+  const post2 = async (path: string, body: unknown): Promise<Res> => {
+    const r = await fetch(`${BASE2}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let parsed: Res["body"] = null;
+    try {
+      parsed = await r.json();
+    } catch {
+      /* non-JSON body */
+    }
+    return { status: r.status, body: parsed };
+  };
+
+  before(async () => {
+    tmp2 = mkdtempSync(join(tmpdir(), "megaboa-allow-"));
+    child2 = spawn(process.execPath, [tsxCli, "server/index.ts"], {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        PORT: String(PORT2),
+        STORE_PATH: join(tmp2, "store.json"),
+        NODE_ENV: "test",
+        // Invite-only deployment — odd casing on purpose (gate must normalize).
+        SIGNUP_ALLOWLIST: "Owner@Example.com",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let up = false;
+    for (let i = 0; i < 60 && !up; i++) {
+      try {
+        up = (await fetch(`${BASE2}/health`)).ok;
+      } catch {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    if (!up) throw new Error("allowlist test server did not start");
+  });
+
+  after(() => {
+    child2?.kill();
+    if (tmp2) rmSync(tmp2, { recursive: true, force: true });
+  });
+
+  it("rejects password signups outside the allowlist", async () => {
+    const r = await post2("/auth/login", { email: "stranger@example.com", password: "secret123" });
+    assert.equal(r.status, 403);
+    assert.match(String(r.body.error), /invite-only/i);
+    // no account was created — a different password still gets 403
+    const retry = await post2("/auth/login", { email: "stranger@example.com", password: "otherpass" });
+    assert.equal(retry.status, 403);
+  });
+
+  it("accepts allowlisted addresses case-insensitively and keeps repeat sign-ins working", async () => {
+    const r = await post2("/auth/login", { email: "  owner@example.com ", password: "secret123" });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.email, "owner@example.com");
+    const again = await post2("/auth/login", { email: "owner@example.com", password: "secret123" });
+    assert.equal(again.status, 200);
+  });
+
+  it("gates magic-link requests", async () => {
+    assert.equal((await post2("/auth/magic-link", { email: "stranger@example.com" })).status, 403);
+    const ok = await post2("/auth/magic-link", { email: "owner@example.com" });
+    assert.equal(ok.status, 200);
+    assert.ok(ok.body.token);
+  });
+
+  it("gates magic-link verification before the token check", async () => {
+    assert.equal((await post2("/auth/verify", { email: "stranger@example.com", token: "any-token" })).status, 403);
+    // allowlisted address, fake token → the normal 401 still applies
+    assert.equal((await post2("/auth/verify", { email: "owner@example.com", token: "bogus" })).status, 401);
+  });
+});
