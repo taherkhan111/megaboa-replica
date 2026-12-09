@@ -21,7 +21,10 @@ const emptyContact = (): Contact => ({
 });
 
 /** Deterministic color per tag name (the vocabulary itself comes from real contacts). */
-const TAG_COLORS = ["#6a9e2e", "#2f7cd1", "#e0a800", "#33b074", "#c2410c", "#7e22ce", "#0d9488", "#be123c"];
+/** Tag chip colors — every entry meets WCAG AA (>= 4.5:1 vs white) both as
+ *  text on a white card and as white text on the filled chip (the ratio is
+ *  symmetric), unlike the original brighter palette. */
+const TAG_COLORS = ["#4a751d", "#1f66b8", "#996a00", "#1f7550", "#c2410c", "#7e22ce", "#0f766e", "#be123c"];
 function tagColor(name: string): string {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;

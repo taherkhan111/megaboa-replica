@@ -107,8 +107,20 @@ test.describe("accessibility", () => {
     for (const path of pages) {
       await page.goto(path);
       await page.getByRole("banner").waitFor();
+      // Wait for main content to render AND settle: the header alone clears the
+      // 80-char bar, but dashboard KPIs/cards arrive with the data queries — an
+      // early scan would audit an incomplete page (axe also can't judge lone
+      // numbers, so late-rendered labels/badges are exactly what we must catch).
       await expect
-        .poll(async () => (await page.locator("main").innerText()).length, { timeout: 20_000 })
+        .poll(
+          async () => {
+            const text = await page.locator("main").innerText();
+            if (text.length <= 80) return 0;
+            await page.waitForTimeout(400);
+            return (await page.locator("main").innerText()) === text ? text.length : 0; // 0 = unstable, keep polling
+          },
+          { timeout: 20_000 },
+        )
         .toBeGreaterThan(80);
       await page.waitForTimeout(800); // let entrance animations settle before auditing colors
 
