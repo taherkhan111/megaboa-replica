@@ -30,9 +30,9 @@ export default function SettingsLayout() {
 
   return (
     <div className="stg">
-      <aside className="stg__nav">
+      <aside className="stg__nav" aria-label={t("settings.title")}>
         <div className="stg__navTitle">{t("settings.title")}</div>
-        <nav className="stg__links">
+        <nav className="stg__links" aria-label={t("settings.title")}>
           {ITEMS.map((item) => (
             <NavLink
               key={item.to}

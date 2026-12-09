@@ -12,3 +12,9 @@ megaboa-replica/server/data/backups/
 # OS/editor noise
 .DS_Store
 Thumbs.db
+
+# Playwright e2e artifacts (the e2e store is wiped every run)
+test-results/
+playwright-report/
+megaboa-replica/e2e/store.json
+megaboa-replica/e2e/backups/

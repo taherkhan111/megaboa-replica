@@ -79,9 +79,9 @@ export default function AppShell() {
 
   return (
     <div className="shell">
-      <aside className="shell__sidebar">
+      <aside className="shell__sidebar" aria-label={t("nav.menu")}>
         <div className="shell__logo">MEGABOA</div>
-        <nav className="shell__nav">
+        <nav className="shell__nav" aria-label={t("nav.menu")}>
           {GROUPS.map((group, gi) => (
             <div key={gi} className="shell__group">
               {group.titleKey && <div className="shell__groupTitle">{t(group.titleKey)}</div>}

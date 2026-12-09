@@ -249,13 +249,13 @@ export default function ReviewsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className="select" style={{ width: 170, height: "2rem" }} value={source} onChange={(e) => setSource(e.target.value as ReviewSource | "all")}>
+        <select className="select" style={{ width: 170, height: "2rem" }} aria-label={t("reviews.sourceLabel")} value={source} onChange={(e) => setSource(e.target.value as ReviewSource | "all")}>
           <option value="all">{t("reviews.allSources")}</option>
           <option value="Google">Google</option>
           <option value="Facebook">Facebook</option>
           <option value="Private Feedback">{t("reviews.sourcePrivateFeedback")}</option>
         </select>
-        <select className="select" style={{ width: 150, height: "2rem" }} value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
+        <select className="select" style={{ width: 150, height: "2rem" }} aria-label={t("reviews.ratingLabel")} value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
           <option value={1}>{t("reviews.anyRating")}</option>
           <option value={3}>{t("reviews.rating3Up")}</option>
           <option value={4}>{t("reviews.rating4Up")}</option>

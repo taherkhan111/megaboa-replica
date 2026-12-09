@@ -36,6 +36,12 @@ const PORT = Number(process.env.PORT ?? 5174);
 
 const app = express();
 app.use(express.json({ limit: "10mb" })); // CSV imports + whole-store restore can be sizable
+// Authenticated JSON must never be cached — a stale/304 API response once
+// reached the client as an empty body and crashed the app.
+app.use("/api", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/auth", authRouter);

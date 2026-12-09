@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "start": "node scripts/start.mjs",
     "test": "node --import tsx --test server/test/api.test.ts",
+    "test:e2e": "playwright test",
     "pretest": "node scripts/check-i18n.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit"
@@ -27,6 +28,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",

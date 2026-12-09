@@ -83,7 +83,7 @@ export const useAuth = create<AuthState>()(
       refreshBusinesses: async () => {
         try {
           const businesses = await apiGetBusinesses();
-          set({ businesses });
+          set({ businesses: businesses ?? [] }); // never null — guards RequireBusiness
         } catch (err) {
           console.warn("Could not refresh businesses:", err);
         }

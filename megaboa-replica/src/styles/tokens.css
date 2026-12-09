@@ -1,16 +1,18 @@
 :root {
-  /* Design tokens (from Megaboa design system) */
-  --brand: #6a9e2e;
-  --brand-dark: #588625;
+  /* Design tokens (from Megaboa design system).
+     Greens/grays darkened vs. the original palette so every text usage
+     meets WCAG AA (4.5:1) — see e2e/app.spec.ts accessibility audit. */
+  --brand: #567f24;
+  --brand-dark: #4a751d;
   --brand-soft: #a8c77e;
-  --brand-tint: rgba(106, 158, 46, 0.1);
+  --brand-tint: rgba(86, 127, 36, 0.1);
 
   --ds-main-green: #33b074;
-  --ds-main-green-dark: #27875a;
+  --ds-main-green-dark: #1f7550;
 
   --ds-primary: #1d1d1f;
-  --ds-primary-50: rgba(29, 29, 31, 0.5);
-  --ds-primary-20: rgba(29, 29, 31, 0.2);
+  --ds-primary-50: rgba(29, 29, 31, 0.65);
+  --ds-primary-20: rgba(29, 29, 31, 0.65);
   --ds-primary-10: rgba(29, 29, 31, 0.1);
   --ds-primary-5: rgba(29, 29, 31, 0.05);
 
@@ -18,9 +20,9 @@
   --ds-surface: #ffffff;
   --ds-main-border: rgba(29, 29, 31, 0.1);
 
-  --ds-danger: #d64545;
+  --ds-danger: #c22a2a;
   --ds-warning: #e0a800;
-  --ds-info: #2f7cd1;
+  --ds-info: #1f66b8;
 
   --ds-corners: 0.5rem;
   --ds-radius-lg: 1rem;

@@ -42,15 +42,23 @@ export async function apiFetch<T>(
   }
 
   let data: unknown = null;
+  let parsed = false;
   try {
     data = await res.json();
+    parsed = true;
   } catch {
-    /* empty / non-JSON body */
+    /* empty / non-JSON body — handled below */
   }
 
   if (!res.ok) {
     const message = (data as { error?: string } | null)?.error;
     throw new ApiError(message || `Request failed (${res.status}).`, res.status);
+  }
+  if (!parsed) {
+    // 2xx with an empty/malformed body (cut-off proxy response, stray 304…)
+    // must never reach callers as `null` pretending to be data — the auth
+    // store crashed the app on `businesses.length` of null once.
+    throw new ApiError(`Malformed response (${res.status}).`, res.status);
   }
   return data as T;
 }
