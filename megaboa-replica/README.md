@@ -9,7 +9,7 @@ npm install     # already done
 npm run dev     # http://localhost:5173
 npm run build   # typecheck + production build
 npm start       # production: one port — Express serves dist/ + API on http://127.0.0.1:5174
-npm test        # i18n gate (en/es parity) + API test suite (74 tests) against a throwaway store
+npm test        # i18n gate (en/es parity) + API test suite (77 tests) against a throwaway store
 npm run check:i18n   # just the i18n parity gate
 SEED_DEMO=1 npm run dev   # optional: seed the demo Sunny Café account instead of an empty store
 ```
@@ -26,6 +26,7 @@ The replica is set up for running **your own businesses** with zero demo residue
 - **No fake content anywhere** — home-dashboard KPIs, per-site cards, Search Console numbers, "Your results" and contact-tag chips are all derived from your real data; the leaderboard shows an empty state until you add employees; the simulated Google connect uses **your** login email and locations you type yourself (no Sunny Café accounts or Brooklyn locations).
 - **Demo account is opt-in** — `SEED_DEMO=1 npm run dev` seeds `demo@megaboa.com` with Sunny Café + Joe's Pizza and all the original demo content (useful for exploring a fully-populated app). Client-side demo content (café keywords, website/social copy) is gated on the canonical demo business id, so it never renders for your businesses.
 - **Reset** — stop the dev server and delete `server/data/store.json`; the next boot recreates it empty. (Git history holds older stores if you ever want one back.)
+- **Backups** — the server snapshots `store.json` hourly into `server/data/backups/` (newest 48 kept, tuned via `BACKUP_INTERVAL_MS` / `BACKUP_KEEP`), and **Settings → Backup** downloads a full `.json` export or restores one (with confirmation; `BACKUP_OWNER` can restrict this to specific accounts when hosted).
 - **Bring your own reviews** — Reviews → **Add review** (manual entry) or **Import CSV** (`Reviewer Name,Source,Rating,Date,Text` — quoted commas supported, Source/Date optional, 10-point scales via `Max Rating`). Import accepts **pasted text, a file picker or drag-and-drop**, and a **sample template** downloads in one click (same on Contacts). Every review can be **edited or deleted** after the fact. Every dashboard (home KPIs, Performance, sentiment, widgets, leaderboard conversion) fills in from those reviews.
 
 ## What's implemented
@@ -111,6 +112,7 @@ The replica is set up for running **your own businesses** with zero demo residue
 server/
   index.ts               # Express API (:5174) — routes + error handler + first-boot seed
   store.ts               # JSON-file store (server/data/store.json), atomic writes
+  backups.ts             # hourly rotating store backups → server/data/backups/ (env-tuned, skipped in tests)
   seed.ts                # opt-in demo seed (SEED_DEMO=1): demo user + both businesses + Sunny Café reviews —
                           # skipped by default so a fresh store boots empty; plus the Phase 2/2B backfill
                           # (templates/employees initialized empty for every non-demo business)
@@ -128,6 +130,7 @@ server/
   routes/visibility.ts   # rank-analysis + AI ranking (stateless) · GET/PUT gbp · GET/PUT website · social-posts CRUD
   routes/agents.ts       # agent-settings · topics · articles · activities · library · bulk-reply · conversations · chat/plan
   routes/settings.ts     # limits · usage · billing · account · team · notifications · history · integrations · locations-ex
+  routes/backup.ts       # GET full-store export (attachment) · POST restore · BACKUP_OWNER gate
   routes/performance.ts  # competitor scatter + Review Score ranking · Google 30-day performance report
 scripts/
   dev.mjs                # runs API (tsx watch) + Vite together with [api]/[web] prefixed output
@@ -166,7 +169,7 @@ src/
 - **Stack:** React 19 · Vite · TypeScript (strict) · TanStack Query · Zustand · react-router v7 · i18next · qrcode · Express (API)
 - **Design:** Megaboa design tokens (`--ds-*`) + brand olive (`#6a9e2e`), Inter, pill buttons, card layout
 - **Run:** `npm run dev` starts **both** the Express API (`:5174`) and Vite (`:5173`, proxying `/api`); `npm run server` / `npm run dev:client` run them individually. `npm run build && npm start` runs the **production** build on one port — Express serves `dist/` with an SPA fallback (plus JSON 404s for unknown `/api` paths). Data persists in `server/data/store.json` (delete it while the server is stopped to reset to an empty store; `SEED_DEMO=1` seeds the demo account on the next boot instead).
-- **Test:** `npm test` first runs the **i18n parity gate** (`scripts/check-i18n.mjs`, also standalone as `npm run check:i18n`): every `src/locales/en/<ns>.json` must have an `es` twin with identical key paths and `{{placeholder}}` sets, and every `t("ns.key")` literal in `src/` must resolve — so locale drift or a raw key can never ship. It then boots the API on `:5199` against a **throwaway store** (`STORE_PATH` in a temp dir, booted with `SEED_DEMO=1`) and exercises every endpoint family — auth, businesses, reviews (read/create/edit/delete/CSV-import), contacts/templates/campaigns/quick-requests/review-link, employees/widget/opt-in, visibility, agents, settings and performance — happy paths **plus validation/error branches** (74 tests). The canonical `store.json` is never touched; the temp dir is removed on exit.
+- **Test:** `npm test` first runs the **i18n parity gate** (`scripts/check-i18n.mjs`, also standalone as `npm run check:i18n`): every `src/locales/en/<ns>.json` must have an `es` twin with identical key paths and `{{placeholder}}` sets, and every `t("ns.key")` literal in `src/` must resolve — so locale drift or a raw key can never ship. It then boots the API on `:5199` against a **throwaway store** (`STORE_PATH` in a temp dir, booted with `SEED_DEMO=1`) and exercises every endpoint family — auth, businesses, reviews (read/create/edit/delete/CSV-import), contacts/templates/campaigns/quick-requests/review-link, employees/widget/opt-in, visibility, agents, settings, backup (export/restore) and performance — happy paths **plus validation/error branches** (77 tests). The canonical `store.json` is never touched; the temp dir is removed on exit.
 - **Backend status:** **Every mock family is now real HTTP** — all six phases plus the final Performance dashboard: Phase 1 (auth · businesses · reviews), Phase 2 (contacts · templates · campaigns · quick requests · review link), Phase 2B (employees · widget settings · opt-in settings), Phase 3 (rank analysis · AI ranking · Google Business Profile · website · social posts), Phase 4 (agent settings · GEO topics/articles · activity feed · cover library · bulk reply · chat planner), Phase 5 (limits · billing · account · team · notifications · history · integrations · location extras) and Performance (competitor scatter · Review Score ranking · Google 30-day report · AI sentiment report) — bearer sessions, magic links, server-persisted replies and engagement data, user-scoped business lists, AI reply generation on the server, CSV import parsed server-side, per-business defaults computed on read, opt-in submissions creating the Newsletter contact on the server, deterministic rank grids/AI rankings/chat plans/competitor markets/Google reports/sentiment reports generated on the server, and quick-send / AI actions logging into Settings → History + channel usage **on the server**. No `src/lib/*.ts` mock backends remain; every client goes through `lib/http.ts`.
 - **Code splitting:** `src/App.tsx` wraps every route in `React.lazy` + `Suspense` (spinner fallback); guards and the app shell stay eager.
 - **i18n:** the whole UI translates between **English and Español** (i18next). Every `src/locales/{en,es}/<ns>.json` file is auto-discovered by `import.meta.glob` as a namespace addressed with `t("<file>.<key>")`; missing keys fall back to English, then to the key. **Settings → Account → Language** switches the interface instantly and persists across reloads (`localStorage`, `megaboa.language`), and the label is sent along the next account save. Deliberately left English: API/server error strings, demo seed content (seed reviews, KPI labels), and Team members' per-member notification-language values (data, not UI).

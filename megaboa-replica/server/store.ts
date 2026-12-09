@@ -191,6 +191,17 @@ export function db(): StoreData {
   return load();
 }
 
+/** Absolute path of the backing JSON file (backup tooling needs it). */
+export function storeFile(): string {
+  return DATA_FILE;
+}
+
+/** Replace the whole store with a restored snapshot (deep-merges fresh defaults). */
+export function replaceStore(data: Partial<StoreData>): void {
+  cache = { ...fresh(), ...data };
+  save();
+}
+
 /** Run `mutate` against the store, then persist. */
 export function commit(mutate: (store: StoreData) => void): void {
   mutate(load());

@@ -62,6 +62,7 @@ const IntegrationsPage = lazyRoute(() => import("./pages/settings/IntegrationsPa
 const NotificationsPage = lazyRoute(() => import("./pages/settings/NotificationsPage"));
 const HistoryPage = lazyRoute(() => import("./pages/settings/HistoryPage"));
 const AutomatePage = lazyRoute(() => import("./pages/settings/AutomatePage"));
+const BackupPage = lazyRoute(() => import("./pages/settings/BackupPage"));
 const TeamPage = lazyRoute(() => import("./pages/settings/TeamPage"));
 const LocationReconciliationPage = lazyRoute(
   () => import("./pages/settings/LocationReconciliationPage"),
@@ -148,6 +149,7 @@ export const router = createBrowserRouter([
               { path: "notifications", element: <NotificationsPage /> },
               { path: "history", element: <HistoryPage /> },
               { path: "automate", element: <AutomatePage /> },
+              { path: "backup", element: <BackupPage /> },
               { path: "team", element: <TeamPage /> },
             ],
           },

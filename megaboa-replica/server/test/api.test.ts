@@ -998,6 +998,45 @@ describe("sentiment report", () => {
 
 /* ========================================================= auth — logout */
 
+/* ======================================================= backup & restore */
+
+describe("backup & restore", () => {
+  it("exports the full store as a download", async () => {
+    const r = await fetch(`${BASE}/backup`, { headers: { authorization: `Bearer ${token}` } });
+    assert.equal(r.status, 200);
+    assert.match(
+      String(r.headers.get("content-disposition")),
+      /attachment; filename="megaboa-backup-\d{4}-\d{2}-\d{2}\.json"/,
+    );
+    const snap = (await r.json()) as { users: unknown[]; businesses: unknown[]; reviews: Record<string, unknown> };
+    assert.ok(Array.isArray(snap.users) && snap.users.length >= 1);
+    assert.ok(Array.isArray(snap.businesses) && snap.businesses.length >= 2);
+    assert.equal(typeof snap.reviews, "object");
+    assert.equal((await api("/backup", { auth: false })).status, 401); // never public
+  });
+
+  it("rejects invalid restore payloads", async () => {
+    assert.equal((await api("/backup/restore", { method: "POST", body: { store: "not-an-object" } })).status, 400);
+    assert.equal((await api("/backup/restore", { method: "POST", body: {} })).status, 400);
+    assert.equal((await api("/backup/restore", { method: "POST", body: { store: [] } })).status, 400);
+    assert.equal(
+      (await api("/backup/restore", { method: "POST", body: { store: { users: [], businesses: [] } } })).status,
+      400,
+    ); // missing reviews
+  });
+
+  it("round-trips a restore without losing the session", async () => {
+    const snap = (await api("/backup")).body;
+    const before = (await api("/businesses")).body.length;
+    const res = await api("/backup/restore", { method: "POST", body: { store: snap } });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.ok, true);
+    assert.equal((await api("/auth/session")).status, 200); // caller stays signed in
+    assert.equal((await api("/businesses")).body.length, before);
+    assert.equal((await api(`/reviews${q(DEMO)}`)).body.length, 12); // data intact
+  });
+});
+
 describe("logout", () => {
   it("revokes the session token", async () => {
     const login = await api("/auth/login", { method: "POST", body: { email: "qa@example.com", password: "test1234" }, auth: false });

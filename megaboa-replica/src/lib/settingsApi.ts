@@ -203,3 +203,34 @@ export async function apiUpdateLocationEx(name: string, patch: Partial<LocationE
 export async function apiRemoveLocationEx(name: string): Promise<LocationsEx> {
   return apiFetch(`/locations-ex?${withBiz()}&name=${encodeURIComponent(name)}`, { method: "DELETE" });
 }
+
+/* ---------------- backup & restore ---------------- */
+
+/** Download a full-store backup as a .json file (Settings → Backup). */
+export async function apiDownloadBackup(): Promise<void> {
+  const token = useAuth.getState().session?.token ?? null;
+  const res = await fetch("/api/backup", {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    let message = `Request failed (${res.status}).`;
+    try {
+      message = ((await res.json()) as { error?: string }).error ?? message;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new Error(message);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `megaboa-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Replace the whole store with an uploaded backup snapshot. */
+export async function apiRestoreBackup(snapshot: unknown): Promise<{ ok: boolean; users: number; businesses: number }> {
+  return apiFetch("/backup/restore", { method: "POST", body: { store: snapshot } });
+}

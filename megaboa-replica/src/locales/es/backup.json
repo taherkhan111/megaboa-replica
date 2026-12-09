@@ -1,0 +1,20 @@
+{
+  "title": "Copia de seguridad y restauración",
+  "desc": "Descarga una copia completa de todo tu contenido o restaura desde un archivo anterior.",
+  "downloadTitle": "Descargar copia",
+  "downloadDesc": "Exporta todo el almacén — usuarios, negocios, reseñas, contactos, ajustes — en un solo archivo .json que puedes guardar donde quieras.",
+  "downloadBtn": "Descargar copia (.json)",
+  "preparing": "Preparando…",
+  "downloadedToast": "Copia descargada ✓",
+  "restoreTitle": "Restaurar desde archivo",
+  "restoreDesc": "Reemplaza TODOS los datos actuales con los del archivo subido. Se te pedirá confirmación y quizá debas iniciar sesión de nuevo después.",
+  "restoreBtn": "Elegir archivo de copia…",
+  "restoring": "Restaurando…",
+  "restoreConfirm": "La restauración reemplazará TODOS los datos actuales con esta copia. No se puede deshacer. ¿Continuar?",
+  "restoredToast": "Copia restaurada — {{users}} usuarios, {{businesses}} negocios",
+  "invalidFile": "Ese archivo no es una copia válida (se esperaba JSON).",
+  "autoTitle": "Copias automáticas",
+  "autoDesc": "El servidor guarda una copa con marca de tiempo de tus datos cada hora (se conservan las 48 más recientes) — útil si una restauración sale mal.",
+  "autoPath": "Ubicación:",
+  "autoEnv": "Ajusta con las variables BACKUP_INTERVAL_MS / BACKUP_KEEP; define BACKUP_OWNER para restringir exportar y restaurar a cuentas concretas."
+}

@@ -18,6 +18,7 @@ const ITEMS: { to: string; labelKey: string; end?: boolean }[] = [
   { to: "/settings/notifications", labelKey: "settings.notifications" },
   { to: "/settings/history", labelKey: "settings.history" },
   { to: "/settings/automate", labelKey: "settings.automate" },
+  { to: "/settings/backup", labelKey: "settings.backup" },
   { to: "/settings/team", labelKey: "settings.team" },
 ];
 

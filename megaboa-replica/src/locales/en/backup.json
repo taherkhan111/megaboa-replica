@@ -1,0 +1,20 @@
+{
+  "title": "Backup & Restore",
+  "desc": "Download a full backup of everything in your account, or restore from a previous file.",
+  "downloadTitle": "Download backup",
+  "downloadDesc": "Exports the entire store — users, businesses, reviews, contacts, settings — as a single .json file you can keep anywhere.",
+  "downloadBtn": "Download backup (.json)",
+  "preparing": "Preparing…",
+  "downloadedToast": "Backup downloaded ✓",
+  "restoreTitle": "Restore from file",
+  "restoreDesc": "Replaces ALL current data with the contents of the uploaded backup. You will be asked to confirm, and you may need to log in again afterwards.",
+  "restoreBtn": "Choose backup file…",
+  "restoring": "Restoring…",
+  "restoreConfirm": "Restoring will replace ALL current data with this backup. This cannot be undone. Continue?",
+  "restoredToast": "Backup restored — {{users}} users, {{businesses}} businesses",
+  "invalidFile": "That file isn't a valid backup (JSON expected).",
+  "autoTitle": "Automatic backups",
+  "autoDesc": "The server saves a timestamped copy of your data every hour (newest 48 kept) — useful if a restore goes wrong.",
+  "autoPath": "Location:",
+  "autoEnv": "Tune with BACKUP_INTERVAL_MS / BACKUP_KEEP env vars; set BACKUP_OWNER to restrict export & restore to specific accounts."
+}

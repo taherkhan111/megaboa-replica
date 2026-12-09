@@ -6,6 +6,9 @@ dist/
 *.log
 npm-debug.log*
 
+# Automatic store backups (rotating; never committed)
+megaboa-replica/server/data/backups/
+
 # OS/editor noise
 .DS_Store
 Thumbs.db
