@@ -225,6 +225,118 @@ describe("reviews", () => {
   });
 });
 
+/* ================================================= review create + import */
+
+describe("reviews — manual create + CSV import", () => {
+  /** Dedicated business so qaBiz stays empty for the later sentiment tests. */
+  let revBiz = "";
+
+  before(async () => {
+    const res = await api("/businesses", {
+      method: "POST",
+      body: { name: "QA Reviews", category: "Bakery", locations: ["QA Reviews — Downtown"] },
+    });
+    assert.equal(res.status, 201);
+    revBiz = res.body.id as string;
+  });
+
+  it("creates a review manually on an isolated business", async () => {
+    const res = await api("/reviews", {
+      method: "POST",
+      body: {
+        businessId: revBiz,
+        review: {
+          reviewerName: "QA Reviewer",
+          source: "Google",
+          rating: 4,
+          text: "Great bakery, will come back.",
+          date: "2026-12-01",
+        },
+      },
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.length, 1);
+    const r = res.body[0];
+    assert.equal(r.reviewerName, "QA Reviewer");
+    assert.equal(r.source, "Google");
+    assert.equal(r.rating, 4);
+    assert.equal(r.maxRating, 5);
+    assert.equal(r.replied, false);
+    assert.ok(String(r.date).startsWith("2026-12-01"));
+  });
+
+  it("validates required fields and ownership", async () => {
+    const noName = await api("/reviews", {
+      method: "POST",
+      body: { businessId: revBiz, review: { text: "hi", rating: 5 } },
+    });
+    assert.equal(noName.status, 400);
+    const noText = await api("/reviews", {
+      method: "POST",
+      body: { businessId: revBiz, review: { reviewerName: "x", rating: 5 } },
+    });
+    assert.equal(noText.status, 400);
+    const noRating = await api("/reviews", {
+      method: "POST",
+      body: { businessId: revBiz, review: { reviewerName: "x", text: "y" } },
+    });
+    assert.equal(noRating.status, 400);
+    const foreign = await api("/reviews", {
+      method: "POST",
+      body: { businessId: "biz_nope", review: { reviewerName: "x", text: "y", rating: 5 } },
+    });
+    assert.equal(foreign.status, 404);
+  });
+
+  it("imports CSV rows (quoted commas) and skips invalid rows", async () => {
+    const csv = [
+      "Reviewer Name,Source,Rating,Date,Text",
+      '"Doe, Jane",Google,5,2026-11-20,"Amazing pastries, best in town!"',
+      "Sam,Facebook,4,2026-11-21,Lovely staff",
+      ",Google,5,2026-11-22,Missing name should skip",
+      "NoRating,Google,,2026-11-23,Missing rating should skip",
+    ].join("\n");
+    const res = await api("/reviews/import", { method: "POST", body: { businessId: revBiz, csv } });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.imported, 2);
+    assert.equal(res.body.skipped, 2);
+    const jane = res.body.list.find(
+      (r: { reviewerName: string; text: string; source: string }) => r.reviewerName === "Doe, Jane",
+    );
+    assert.ok(jane, "quoted reviewer name preserved");
+    assert.equal(jane.text, "Amazing pastries, best in town!");
+    assert.equal(jane.source, "Google");
+    assert.equal(res.body.list.length, 3); // 1 manual + 2 imported
+  });
+
+  it("rejects malformed import payloads", async () => {
+    const noHeader = await api("/reviews/import", {
+      method: "POST",
+      body: { businessId: revBiz, csv: "only one line" },
+    });
+    assert.equal(noHeader.status, 400);
+    const badCols = await api("/reviews/import", {
+      method: "POST",
+      body: { businessId: revBiz, csv: "A,B\n1,2" },
+    });
+    assert.equal(badCols.status, 400);
+    const foreign = await api("/reviews/import", {
+      method: "POST",
+      body: { businessId: "biz_nope", csv: "Reviewer Name,Rating,Text\nx,5,y" },
+    });
+    assert.equal(foreign.status, 404);
+  });
+
+  it("keeps businesses isolated", async () => {
+    const demo = await api(`/reviews${q(DEMO)}`);
+    assert.equal(demo.body.length, 12); // demo untouched by revBiz writes
+    const rev = await api(`/reviews${q(revBiz)}`);
+    assert.equal(rev.body.length, 3); // 1 manual + 2 imported
+    const qa = await api(`/reviews${q(qaBiz)}`);
+    assert.equal(qa.body.length, 0); // qaBiz still empty for later suites
+  });
+});
+
 /* ============================================================ engagement */
 
 describe("contacts", () => {

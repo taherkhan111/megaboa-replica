@@ -1,4 +1,4 @@
-import type { Business, Review } from "../types";
+import type { Business, Review, ReviewSource } from "../types";
 import { apiFetch } from "./http";
 import { activeBusiness } from "./scope";
 import { logAiUsage } from "./settingsApi";
@@ -82,6 +82,30 @@ export async function apiDeleteReply(id: string): Promise<Review[]> {
 export async function apiToggleWidgetVisibility(id: string): Promise<Review[]> {
   const list = await apiFetch<Review[]>(`/reviews/${id}/toggle-visibility`, { method: "POST" });
   return [...list].sort(byNewest);
+}
+
+/** Add one review manually (Reviews page → "Add review"). */
+export async function apiCreateReview(input: {
+  reviewerName: string;
+  source: ReviewSource;
+  rating: number;
+  maxRating?: 5 | 10;
+  text: string;
+  date?: string;
+}): Promise<Review[]> {
+  const businessId = activeBusinessId();
+  const list = await apiFetch<Review[]>("/reviews", { method: "POST", body: { businessId, review: input } });
+  return [...list].sort(byNewest);
+}
+
+/** Import reviews from a CSV string (Reviews page → "Import CSV"). */
+export async function apiImportReviews(csv: string): Promise<{ list: Review[]; imported: number; skipped: number }> {
+  const businessId = activeBusinessId();
+  const res = await apiFetch<{ list: Review[]; imported: number; skipped: number }>("/reviews/import", {
+    method: "POST",
+    body: { businessId, csv },
+  });
+  return { ...res, list: [...res.list].sort(byNewest) };
 }
 
 export async function apiGenerateAiReply(review: Review): Promise<string> {
