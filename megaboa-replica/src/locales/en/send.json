@@ -72,5 +72,12 @@
   "back": "← Back",
   "next": "Next →",
   "scheduling": "Scheduling…",
-  "scheduleCampaign": "Schedule campaign →"
+  "scheduleCampaign": "Schedule campaign →",
+  "whatsAppBtn": "WhatsApp",
+  "emailBtn": "Email",
+  "deepLinkHint": "WhatsApp and Email open with the message prefilled (your review link included) — you review it and press send there.",
+  "noPhone": "{{name}} has no phone number for WhatsApp.",
+  "noEmail": "{{name}} has no email address.",
+  "openedToast": "Opened {{channel}} for {{name}} — press send to deliver it.",
+  "mailSubject": "A quick review request from {{business}}"
 }

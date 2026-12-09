@@ -228,6 +228,50 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
     `${c.firstName} ${c.lastName} ${c.phone}`.toLowerCase().includes(search.toLowerCase()),
   );
 
+  const reviewUrl = link?.shortUrl ?? `review.${businessSlug()}.co/r/${businessSlug()}`;
+  const optOutUrl = `${(link?.shortUrl ?? `review.${businessSlug()}.co`).split("/")[0].replace(/^review\./, "")}/optout`;
+
+  /** Fill the template placeholders with this contact's real details. */
+  function messageFor(c: Contact): string {
+    return (template?.body ?? "")
+      .replace(/\{Name\}/g, c.firstName)
+      .replace(/\{Review Link\}/g, reviewUrl)
+      .replace(/\{Opt-Out Link\}/g, optOutUrl)
+      .replace(/\{Location Name\}/g, businessName());
+  }
+
+  /** Log the quick request in-app (history row) after a deep-link hand-off. */
+  function logSend(c: Contact, channel: Channel) {
+    mutation.mutate({
+      id: `qr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      recipientNames: [`${c.firstName} ${c.lastName}`],
+      templateName: template!.name,
+      channel,
+      status: "Sent",
+      date: new Date().toISOString().slice(0, 10),
+    });
+  }
+
+  /** WhatsApp deep link — opens wa.me prefilled; the user presses send there. */
+  function openWhatsApp(c: Contact) {
+    const digits = c.phone.replace(/\D/g, "");
+    if (!digits) return toast(t("send.noPhone", { name: c.firstName }));
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(messageFor(c))}`, "_blank", "noopener,noreferrer");
+    logSend(c, "WhatsApp");
+    toast(t("send.openedToast", { name: c.firstName, channel: "WhatsApp" }));
+  }
+
+  /** Email deep link — hands the prefilled message to the user's mail app. */
+  function openEmail(c: Contact) {
+    if (!c.email) return toast(t("send.noEmail", { name: c.firstName }));
+    const subject = (template?.subject || t("send.mailSubject", { business: businessName() }))
+      .replace(/\{Name\}/g, c.firstName)
+      .replace(/\{Location Name\}/g, businessName());
+    window.location.href = `mailto:${c.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(messageFor(c))}`;
+    logSend(c, "Email");
+    toast(t("send.openedToast", { name: c.firstName, channel: "Email" }));
+  }
+
   return (
     <Overlay onClose={onClose}>
       <h2 style={{ fontSize: 19 }}>{t("send.quickDialogTitle")}</h2>
@@ -245,11 +289,38 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
                     checked={on}
                     onChange={() => setSelected(on ? selected.filter((x) => x !== c.id) : [...selected, c.id])}
                   />
-                  <span><b>{c.firstName} {c.lastName}</b> <span className="muted small">{c.phone}</span></span>
+                  <span><b>{c.firstName} {c.lastName}</b> <span className="muted small">{c.phone || c.email}</span></span>
+                  {template && (
+                    <span className="row" style={{ marginLeft: "auto", gap: 4 }}>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openWhatsApp(c);
+                        }}
+                      >
+                        {t("send.whatsAppBtn")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openEmail(c);
+                        }}
+                      >
+                        {t("send.emailBtn")}
+                      </button>
+                    </span>
+                  )}
                 </label>
               );
             })}
           </div>
+          <p className="small muted">{t("send.deepLinkHint")}</p>
         </div>
 
         <div className="field">
@@ -264,8 +335,8 @@ function QuickRequestDialog({ contacts, templates, onClose, onSent }: {
             <span className="muted small"><b>{t("send.previewLabel", { channel: template.channel })}</b></span>
             <span>{template.body
               .replace(/\{Name\}/g, "Alex")
-              .replace(/\{Review Link\}/g, link?.shortUrl ?? `review.${businessSlug()}.co/r/${businessSlug()}`)
-              .replace(/\{Opt-Out Link\}/g, `${(link?.shortUrl ?? `review.${businessSlug()}.co`).split("/")[0].replace(/^review\./, "")}/optout`)
+              .replace(/\{Review Link\}/g, reviewUrl)
+              .replace(/\{Opt-Out Link\}/g, optOutUrl)
               .replace(/\{Location Name\}/g, businessName())}</span>
           </div>
         )}

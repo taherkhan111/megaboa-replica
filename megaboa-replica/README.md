@@ -47,7 +47,7 @@ The replica is set up for running **your own businesses** with zero demo residue
 | **Public funnel (`/preview/review-link`)** | Unguarded interactive simulation: Experience page → ≥4★ Review page / <4★ private Contact page → Thank You |
 | **Contacts (`/reputation/contacts`)** | Starts **empty** (no demo data) — add manually, **CSV import** (header-mapped, validates + reports skipped), search + tag filters, delete confirm, service dates; public Opt-In submissions land here |
 | **Templates (`/reputation/templates`)** | SMS/Email/WhatsApp/Telegram templates, variable insertion ({Name}, {Review Link}…), **SMS 160-char part counter**, status badges |
-| **Send (`/reputation/send`)** | **Quick Requests**: pick contacts + template → live preview → send → history. **Campaigns**: 5-step wizard (name/channel → list → template → schedule + **drip mode** → preview) → scheduled campaigns table with delete. Both lists start empty — history only records what you actually send |
+| **Send (`/reputation/send`)** | **Quick Requests**: pick contacts + template → live preview → **WhatsApp / Email deep links** (wa.me and mailto prefilled with the customer's name + your review link — you press send in WhatsApp/your mail app; each hand-off is logged to history) → in-app send → history. **Campaigns**: 5-step wizard (name/channel → list → template → schedule + **drip mode** → preview) → scheduled campaigns table with delete. Both lists start empty — history only records what you actually send |
 
 ### Phase 2B — widgets, people & public pages
 | Area | Details |

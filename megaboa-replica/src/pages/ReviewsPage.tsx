@@ -225,7 +225,7 @@ export default function ReviewsPage() {
           <button className="btn btn--soft" onClick={() => { setEditingId(null); setDraft(emptyDraft()); setDialog("add"); }}>
             {t("reviews.addReview")}
           </button>
-          <button className="btn btn--brand" onClick={() => toast(t("reviews.sendRequestToast"))}>
+          <button className="btn btn--brand" onClick={() => navigate("/reputation/send")}>
             {t("reviews.sendRequest")}
           </button>
         </div>

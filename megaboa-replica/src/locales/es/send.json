@@ -72,5 +72,12 @@
   "back": "← Atrás",
   "next": "Siguiente →",
   "scheduling": "Programando…",
-  "scheduleCampaign": "Programar campaña →"
+  "scheduleCampaign": "Programar campaña →",
+  "whatsAppBtn": "WhatsApp",
+  "emailBtn": "Correo",
+  "deepLinkHint": "WhatsApp y Correo se abren con el mensaje ya preparado (con tu enlace de reseñas) — revísalo y pulsa enviar allí.",
+  "noPhone": "{{name}} no tiene número de teléfono para WhatsApp.",
+  "noEmail": "{{name}} no tiene dirección de correo.",
+  "openedToast": "Se abrió {{channel}} para {{name}} — pulsa enviar para entregarlo.",
+  "mailSubject": "Una breve solicitud de reseñas de {{business}}"
 }
