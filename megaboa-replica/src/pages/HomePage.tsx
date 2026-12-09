@@ -6,7 +6,8 @@ import { useActiveBusiness } from "../store/auth";
 import { Spinner, useToast } from "../components/ui";
 import { apiGetReviews } from "../lib/coreApi";
 import { apiGetActivities } from "../lib/agentApi";
-import { siteStats, resultsSinceJoining } from "../data/seed";
+import { searchConsoleStats } from "../lib/visibilityApi";
+import { businessSlug } from "../lib/scope";
 import { apiGetSentiment } from "../lib/performanceApi";
 
 type Tab = "reviews" | "sentiment" | "ranking" | "google";
@@ -45,6 +46,40 @@ export default function HomePage() {
     const needed = Math.ceil((target * publicReviews.length - sum) / (5 - target));
     return { total: reviews.length, avg: avg.toFixed(1), privateFeedback, fiveStar, needed: Number.isFinite(needed) ? Math.max(0, needed) : 3 };
   }, [reviews]);
+
+  // Per-source cards — derived from the real reviews (no demo stats).
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const addedThisMonth = reviews.filter((r) => r.date.slice(0, 7) === thisMonth).length;
+
+  const siteStats = useMemo(() => {
+    const groups = new Map<string, typeof reviews>();
+    for (const r of reviews) {
+      if (r.source === "Private Feedback") continue;
+      const list = groups.get(r.source) ?? [];
+      list.push(r);
+      groups.set(r.source, list);
+    }
+    return [...groups.entries()].map(([site, list]) => {
+      const scores = list.map((r) => (r.maxRating === 10 ? r.rating / 2 : r.rating));
+      const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+      const recommended = Math.round((scores.filter((s) => s >= 4).length / scores.length) * 100);
+      return { site, reviews: list.length, rating: Math.round(avg * 10) / 10, recommended, maxRating: 5 as const };
+    });
+  }, [reviews]);
+
+  // "Your results" cards — every figure comes from the real review list.
+  const results = useMemo(() => {
+    const repliedCount = reviews.filter((r) => r.replied).length;
+    const pct = reviews.length === 0 ? 0 : Math.round((repliedCount / reviews.length) * 100);
+    return [
+      { id: "resultTotalReviews", value: String(reviews.length), delta: t("home.deltaThisMonth", { n: addedThisMonth }) },
+      { id: "resultAvgRating", value: stats.avg, delta: stats.fiveStar > 0 ? `${stats.fiveStar}★` : "" },
+      { id: "resultReplied", value: `${repliedCount}/${reviews.length}`, delta: `${pct}%` },
+    ];
+  }, [reviews, stats, addedThisMonth, t]);
+
+  // Deterministic Search Console-style 30-day numbers for this business.
+  const sc = searchConsoleStats(businessSlug());
 
   function exportCsv() {
     const header = [
@@ -121,9 +156,14 @@ export default function HomePage() {
       {tab === "reviews" && (
         <>
           <div className="grid grid--3" style={{ marginTop: "1.1rem" }}>
-            <StatCard title={t("home.statAggregatedReviews")} value={isLoading ? "…" : String(stats.total)} delta={t("home.statAggregatedDelta")} />
-            <StatCard title={t("home.statAverageRating")} value={isLoading ? "…" : stats.avg} delta={t("home.statAverageDelta")} stars={Number(stats.avg)} />
-            <StatCard title={t("home.statPrivateFeedback")} value={String(stats.privateFeedback)} delta={t("home.needsReply")} tone="warn" />
+            <StatCard title={t("home.statAggregatedReviews")} value={isLoading ? "…" : String(stats.total)} delta={t("home.deltaThisMonth", { n: addedThisMonth })} />
+            <StatCard title={t("home.statAverageRating")} value={isLoading ? "…" : stats.avg} delta="" stars={Number(stats.avg)} />
+            <StatCard
+              title={t("home.statPrivateFeedback")}
+              value={String(stats.privateFeedback)}
+              delta={stats.privateFeedback > 0 ? t("home.needsReply") : t("home.nothingPending")}
+              tone={stats.privateFeedback > 0 ? "warn" : undefined}
+            />
           </div>
 
           <div className="grid grid--2" style={{ marginTop: "1rem" }}>
@@ -274,9 +314,21 @@ export default function HomePage() {
 
       {tab === "google" && (
         <div className="grid grid--3" style={{ marginTop: "1.1rem" }}>
-          <StatCard title={t("home.statSearchImpressions")} value="12.4K" delta="+18%" />
-          <StatCard title={t("home.statActions")} value="1,318" delta="+9%" />
-          <StatCard title={t("home.statTopKeyword")} value="brunch brooklyn" delta={t("home.deltaAvgPosition")} />
+          <StatCard
+            title={t("home.statSearchImpressions")}
+            value={sc.totalImpressions.toLocaleString()}
+            delta={t("home.deltaAvgPosition", { pos: Math.round(sc.avgPosition) })}
+          />
+          <StatCard
+            title={t("home.statActions")}
+            value={sc.totalClicks.toLocaleString()}
+            delta={t("home.ctrBadge", { n: ((sc.totalClicks / sc.totalImpressions) * 100).toFixed(1) })}
+          />
+          <StatCard
+            title={t("home.statTopKeyword")}
+            value={sc.queries[0]?.q ?? "—"}
+            delta={t("home.clicksBadge", { n: sc.queries[0]?.clicks ?? 0 })}
+          />
         </div>
       )}
 
@@ -286,12 +338,12 @@ export default function HomePage() {
         <button className="btn btn--ghost btn--sm" onClick={exportCsv}>{t("home.exportCsv")}</button>
       </div>
       <div className="grid grid--3">
-        {resultsSinceJoining.map((r) => (
-          <div className="card" key={r.label}>
-            <div className="card__title">{r.label}</div>
+        {results.map((r) => (
+          <div className="card" key={r.id}>
+            <div className="card__title">{t(`home.${r.id}`)}</div>
             <div className="row row--between">
               <span style={{ fontSize: 26, fontWeight: 800 }}>{r.value}</span>
-              <span className="badge badge--green">{r.delta}</span>
+              {r.delta && <span className="badge badge--green">{r.delta}</span>}
             </div>
           </div>
         ))}
@@ -325,7 +377,7 @@ function StatCard({ title, value, delta, stars, tone }: {
       <div className="card__title">{title}</div>
       <div className="row row--between">
         <span className="stat__value" style={tone === "warn" ? { color: "var(--ds-warning)" } : undefined}>{value}</span>
-        <span className={`badge ${tone === "warn" ? "" : "badge--green"}`}>{delta}</span>
+        {delta && <span className={`badge ${tone === "warn" ? "" : "badge--green"}`}>{delta}</span>}
       </div>
       {stars !== undefined && stars > 0 && (
         <div className="stars" style={{ marginTop: ".3rem" }}>

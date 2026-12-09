@@ -31,6 +31,7 @@
   "phone": "Phone (with country prefix)",
   "serviceDate": "Service date — a review request is scheduled after this date",
   "tags": "Tags",
+  "tagPlaceholder": "Add tag…",
   "saveContact": "Save contact",
   "importTitle": "Import contacts from CSV",
   "columnsLabel": "Columns:",

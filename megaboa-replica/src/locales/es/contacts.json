@@ -31,6 +31,7 @@
   "phone": "Teléfono (con prefijo de país)",
   "serviceDate": "Fecha de servicio — tras esta fecha se programa una solicitud de reseña",
   "tags": "Etiquetas",
+  "tagPlaceholder": "Añadir etiqueta…",
   "saveContact": "Guardar contacto",
   "importTitle": "Importar contactos desde CSV",
   "columnsLabel": "Columnas:",

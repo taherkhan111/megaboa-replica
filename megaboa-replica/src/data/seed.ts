@@ -2,9 +2,11 @@ import type { Review } from "../types";
 
 /**
  * Demo (Sunny Café) constants. seedReviews is the demo review seed the
- * server imports (server/seed.ts); the rest are static dashboard stats.
- * The captured sentiment report lives in lib/sentimentData.ts.
+ * server imports (server/seed.ts); the captured sentiment report lives in
+ * lib/sentimentData.ts. The demo business only ever exists when the API
+ * boots with SEED_DEMO=1 — client code gates demo content on this id.
  */
+export const DEMO_BUSINESS_ID = "biz_1795009498853";
 export const seedReviews: Review[] = [
   {
     id: "r1",
@@ -146,16 +148,5 @@ export const seedReviews: Review[] = [
   },
 ];
 
-export const siteStats = [
-  { site: "Google", reviews: 8, rating: 4.6, recommended: 92, maxRating: 5 as const },
-  { site: "Facebook", reviews: 4, rating: 4.8, recommended: 96, maxRating: 5 as const },
-];
-
-export const resultsSinceJoining = [
-  { label: "Total Reviews", value: "12", delta: "+12" },
-  { label: "Average Rating", value: "4.5", delta: "+0.3" },
-  { label: "Maps Ranking", value: "3.2", delta: "▲ 1.1" },
-  { label: "Avg. AI Ranking", value: "4.8", delta: "▲ 0.6" },
-  { label: "Last Month Impressions", value: "12.4K", delta: "+18%" },
-  { label: "Last Month Clicks", value: "1,318", delta: "+9%" },
-];
+// siteStats / resultsSinceJoining were removed: the home dashboard now
+// derives those cards from the business's real reviews (HomePage.tsx).

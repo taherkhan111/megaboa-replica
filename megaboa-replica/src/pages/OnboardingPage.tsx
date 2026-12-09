@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../store/auth";
-import { mockGoogleAccounts, mockGoogleLocations } from "../lib/coreApi";
 
 const STEPS = ["onboarding.stepPassword", "onboarding.stepBusiness", "onboarding.stepGoogle"] as const;
 
@@ -17,8 +16,17 @@ export default function OnboardingPage() {
   const [businessName, setBusinessName] = useState("");
   const [googleAccount, setGoogleAccount] = useState<string | null>(null);
   const [chosenLocations, setChosenLocations] = useState<string[]>([]);
+  const [locInput, setLocInput] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  function addLocation() {
+    const city = locInput.trim();
+    if (!city) return;
+    const full = `${businessName.trim() || "My Business"} — ${city}`;
+    if (!chosenLocations.includes(full)) setChosenLocations((prev) => [...prev, full]);
+    setLocInput("");
+  }
 
   function next(e: FormEvent) {
     e.preventDefault();
@@ -115,7 +123,7 @@ export default function OnboardingPage() {
             <p className="muted small">{t("onboarding.googleDesc")}</p>
 
             {!googleAccount ? (
-              <button className="btn btn--ghost" style={{ marginTop: "0.8rem" }} onClick={() => setGoogleAccount(mockGoogleAccounts[0])}>
+              <button className="btn btn--ghost" style={{ marginTop: "0.8rem" }} onClick={() => setGoogleAccount(session?.email ?? "user@gmail.com")}>
                 <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.8l7.8 6.1C12.3 13.8 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.4-4.1 7.1-10.2 7.1-17.4z"/><path fill="#FBBC05" d="M10.4 28.1a14.6 14.6 0 0 1 0-8.2l-7.8-6.1a23.5 23.5 0 0 0 0 20.4l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.5-2 15.4-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.8 2.3-6.4 0-11.7-4.3-13.6-10.2l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>
                 {t("onboarding.signInGoogle")}
               </button>
@@ -124,24 +132,43 @@ export default function OnboardingPage() {
                 <p className="small" style={{ margin: "0.8rem 0 0.3rem" }}>
                   <b>{t("onboarding.selectAccountLabel")}</b> — {googleAccount}
                 </p>
-                <div className="onb__locations">
-                  {mockGoogleLocations.map((loc) => {
-                    const checked = chosenLocations.includes(loc);
-                    return (
-                      <label key={loc} className={`onb__loc ${checked ? "is-checked" : ""}`}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setChosenLocations((prev) =>
-                              checked ? prev.filter((l) => l !== loc) : [...prev, loc],
-                            )
-                          }
-                        />
+                <div className="field">
+                  <label>{t("onboarding.locationsLabel")}</label>
+                  <div className="row">
+                    <input
+                      className="input"
+                      value={locInput}
+                      placeholder={t("onboarding.locationPlaceholder")}
+                      onChange={(e) => setLocInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addLocation();
+                        }
+                      }}
+                    />
+                    <button type="button" className="btn btn--soft" onClick={addLocation} disabled={!locInput.trim()}>
+                      {t("onboarding.addLocation")}
+                    </button>
+                  </div>
+                  <div className="onb__locations">
+                    {chosenLocations.length === 0 && (
+                      <span className="small muted">{t("onboarding.locationsEmpty")}</span>
+                    )}
+                    {chosenLocations.map((loc) => (
+                      <span key={loc} className="onb__loc is-checked" style={{ justifyContent: "space-between" }}>
                         <span>{loc}</span>
-                      </label>
-                    );
-                  })}
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          aria-label={t("common.remove")}
+                          onClick={() => setChosenLocations((prev) => prev.filter((l) => l !== loc))}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </>
             )}

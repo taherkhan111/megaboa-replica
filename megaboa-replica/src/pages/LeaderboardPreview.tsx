@@ -19,22 +19,31 @@ export default function LeaderboardPreview() {
         <h1>{t("leaderboard.previewTitle")}</h1>
         <p className="muted">{t("leaderboard.previewDesc")}</p>
 
-        <div className="lbp__podium">
-          {rows.slice(0, 3).map((r) => (
-            <div key={r.name} className={`lbp__pod ${r.rank === 1 ? "is-first" : ""}`}>
-              <span style={{ fontSize: 26 }}>{medals[r.rank - 1]}</span>
-              <b>{r.name}</b>
-              <span className="small muted">{t("leaderboard.podiumStat", { count: r.reviews, pct: r.conversion.toFixed(0) })}</span>
-            </div>
-          ))}
-        </div>
+        {rows.length > 0 && (
+          <div className="lbp__podium">
+            {rows.slice(0, 3).map((r) => (
+              <div key={r.name} className={`lbp__pod ${r.rank === 1 ? "is-first" : ""}`}>
+                <span style={{ fontSize: 26 }}>{medals[r.rank - 1]}</span>
+                <b>{r.name}</b>
+                <span className="small muted">{t("leaderboard.podiumStat", { count: r.reviews, pct: r.conversion.toFixed(0) })}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <table className="ct__table" style={{ marginTop: "1.2rem", background: "#fff", borderRadius: 12, overflow: "hidden" }}>
           <thead>
             <tr><th>{t("leaderboard.colRank")}</th><th>{t("leaderboard.colTeamMember")}</th><th>{t("leaderboard.colVisits")}</th><th>{t("leaderboard.colReviews")}</th><th>{t("leaderboard.colConversion")}</th></tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem 1rem" }}>
+                  <b>{t("leaderboard.emptyTitle")}</b>
+                  <div className="muted small" style={{ marginTop: ".3rem" }}>{t("leaderboard.emptyBody")}</div>
+                </td>
+              </tr>
+            ) : rows.map((r) => (
               <tr key={r.name}>
                 <td>{r.rank <= 3 ? medals[r.rank - 1] : `#${r.rank}`}</td>
                 <td><b>{r.name}</b><div className="muted small">{r.role}</div></td>

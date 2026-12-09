@@ -101,11 +101,5 @@ function hashCode(s: string): number {
 }
 
 /* ---------------- google connect (onboarding) ---------------- */
-
-export const mockGoogleAccounts = ["hello@sunnycafe.com", "manager@gmail.com"];
-
-export const mockGoogleLocations = [
-  "Sunny Café — Brooklyn",
-  "Sunny Café — Williamsburg",
-  "Sunny Café — Park Slope",
-];
+// The simulated Google connect uses the signed-in account and locations
+// the user types themselves — no mock Sunny Café accounts anywhere.

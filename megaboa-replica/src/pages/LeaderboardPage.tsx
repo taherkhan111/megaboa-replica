@@ -99,7 +99,14 @@ export default function LeaderboardPage() {
             <tr><th style={{ width: 60 }}>{t("leaderboard.colRank")}</th><th>{t("leaderboard.colEmployee")}</th><th>{t("leaderboard.colVisits")}</th><th>{t("leaderboard.colAttributed")}</th><th>{t("leaderboard.conversionRate")}</th></tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem 1rem" }}>
+                  <b>{t("leaderboard.emptyTitle")}</b>
+                  <div className="muted small" style={{ marginTop: ".3rem" }}>{t("leaderboard.emptyBody")}</div>
+                </td>
+              </tr>
+            ) : rows.map((r) => (
               <tr key={r.name}>
                 <td style={{ fontSize: 18 }}>{r.rank <= 3 ? MEDALS[r.rank - 1] : `#${r.rank}`}</td>
                 <td>

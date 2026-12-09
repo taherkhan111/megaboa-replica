@@ -1,14 +1,9 @@
 import type { Template } from "../types";
 
-export const seedTags = [
-  { name: "VIP", color: "#6a9e2e", count: 3 },
-  { name: "Newsletter", color: "#2f7cd1", count: 6 },
-  { name: "Catering", color: "#e0a800", count: 2 },
-  { name: "Regular", color: "#33b074", count: 5 },
-];
-
 // Contacts, campaigns and quick-request history are intentionally NEVER
 // seeded (no fake people) — those lists only fill from real imports/sends.
+// The contact-tag vocabulary is likewise derived from real contacts
+// (ContactsPage.tsx), so no preset tags exist either.
 
 export const seedTemplates: Template[] = [
   {

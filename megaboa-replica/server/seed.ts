@@ -1,18 +1,24 @@
-import { seedReviews } from "../src/data/seed";
+import { DEMO_BUSINESS_ID, seedReviews } from "../src/data/seed";
 import { seedTemplates } from "../src/data/seedEngagement";
 import { seedEmployees } from "../src/data/seedPeople";
 import { commit, db, save } from "./store";
 
-/** The one canonical demo business — the only record that receives seeds. */
-export const DEMO_BUSINESS_ID = "biz_1795009498853";
+/** The one canonical demo business — re-exported for the route modules. */
+export { DEMO_BUSINESS_ID };
 
 /**
- * First-boot seed for an empty store: the demo user with the two known
- * businesses (ids must match the ones the client has scoped localStorage
- * data against) and the canonical Sunny Café review set.
+ * First-boot seed for an empty store — OPT-IN via SEED_DEMO=1. When the
+ * flag is off (the default) a fresh store boots truly empty: you create
+ * your own account and businesses on first run. With the flag on, the
+ * demo user gets the two known businesses (ids must match the ones the
+ * client gates demo content against) and the canonical Sunny Café reviews.
  */
 export function seedIfEmpty(): void {
   if (db().users.length > 0) return;
+  if (process.env.SEED_DEMO !== "1") {
+    console.log("[seed] empty store — demo seed skipped (set SEED_DEMO=1 to seed the demo account)");
+    return;
+  }
   commit((store) => {
     store.users.push({ email: "demo@megaboa.com", createdAt: new Date().toISOString() });
     store.businesses.push(

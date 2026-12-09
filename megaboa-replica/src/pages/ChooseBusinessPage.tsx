@@ -2,10 +2,6 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../store/auth";
-import { mockGoogleAccounts, mockGoogleLocations } from "../lib/coreApi";
-
-/** City suffixes of the mock Google locations ("Sunny Café — Brooklyn" → "Brooklyn"). */
-const LOCATION_CITIES = mockGoogleLocations.map((l) => l.split(" — ").pop() ?? l);
 
 export default function ChooseBusinessPage() {
   const navigate = useNavigate();
@@ -15,9 +11,17 @@ export default function ChooseBusinessPage() {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
-  const [googleAccount, setGoogleAccount] = useState(mockGoogleAccounts[0]);
+  const [googleAccount, setGoogleAccount] = useState(session?.email ?? "");
   const [cities, setCities] = useState<string[]>([]);
+  const [cityInput, setCityInput] = useState("");
   const [error, setError] = useState("");
+
+  function addCity() {
+    const city = cityInput.trim();
+    if (!city || cities.includes(city)) return;
+    setCities((prev) => [...prev, city]);
+    setCityInput("");
+  }
 
   async function submitAdd(e: FormEvent) {
     e.preventDefault();
@@ -108,29 +112,49 @@ export default function ChooseBusinessPage() {
 
             <div className="field">
               <label>{t("onboarding.googleAccountLabel")}</label>
-              <select className="select" value={googleAccount} onChange={(e) => setGoogleAccount(e.target.value)}>
-                {mockGoogleAccounts.map((a) => (
-                  <option key={a} value={a}>{a}</option>
-                ))}
-              </select>
+              <input
+                className="input"
+                type="email"
+                value={googleAccount}
+                onChange={(e) => setGoogleAccount(e.target.value)}
+                placeholder={session?.email ?? ""}
+              />
             </div>
 
             <div className="field">
               <label>{t("onboarding.locationsLabel")}</label>
+              <div className="row">
+                <input
+                  className="input"
+                  value={cityInput}
+                  placeholder={t("onboarding.locationPlaceholder")}
+                  onChange={(e) => setCityInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addCity();
+                    }
+                  }}
+                />
+                <button type="button" className="btn btn--soft" onClick={addCity} disabled={!cityInput.trim()}>
+                  {t("onboarding.addLocation")}
+                </button>
+              </div>
               <div className="choose__locs">
-                {LOCATION_CITIES.map((city) => {
-                  const on = cities.includes(city);
-                  return (
-                    <label key={city} className={`choose__loc ${on ? "is-on" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => setCities(on ? cities.filter((c) => c !== city) : [...cities, city])}
-                      />
-                      <span>{name.trim() || t("onboarding.newBusinessFallback")} — {city}</span>
-                    </label>
-                  );
-                })}
+                {cities.length === 0 && <span className="small muted">{t("onboarding.locationsEmpty")}</span>}
+                {cities.map((city) => (
+                  <span key={city} className="choose__loc is-on" style={{ justifyContent: "space-between" }}>
+                    <span>{name.trim() || t("onboarding.newBusinessFallback")} — {city}</span>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      aria-label={t("common.remove")}
+                      onClick={() => setCities((prev) => prev.filter((c) => c !== city))}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
               </div>
             </div>
 

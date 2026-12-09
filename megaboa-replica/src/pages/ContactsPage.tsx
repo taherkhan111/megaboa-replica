@@ -7,7 +7,6 @@ import {
   apiImportContactsCsv,
   apiSaveContact,
 } from "../lib/engagementApi";
-import { seedTags } from "../data/seedEngagement";
 import type { Contact } from "../types";
 import { Spinner, useToast } from "../components/ui";
 
@@ -20,6 +19,14 @@ const emptyContact = (): Contact => ({
   addedAt: new Date().toISOString().slice(0, 10),
   tags: [],
 });
+
+/** Deterministic color per tag name (the vocabulary itself comes from real contacts). */
+const TAG_COLORS = ["#6a9e2e", "#2f7cd1", "#e0a800", "#33b074", "#c2410c", "#7e22ce", "#0d9488", "#be123c"];
+function tagColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return TAG_COLORS[h % TAG_COLORS.length];
+}
 
 type Dialog = "none" | "edit" | "import";
 
@@ -34,7 +41,22 @@ export default function ContactsPage() {
   const [dialog, setDialog] = useState<Dialog>("none");
   const [draft, setDraft] = useState<Contact | null>(null);
   const [csvText, setCsvText] = useState("");
+  const [newTag, setNewTag] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  /** Tag vocabulary = every tag that appears on a real contact, with counts. */
+  const tagVocab = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of contacts) for (const tag of c.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    return [...counts.entries()].map(([name, count]) => ({ name, count, color: tagColor(name) }));
+  }, [contacts]);
+
+  function commitNewTag() {
+    const tag = newTag.trim();
+    setNewTag("");
+    if (!tag || !draft || draft.tags.includes(tag)) return;
+    setDraft({ ...draft, tags: [...draft.tags, tag] });
+  }
 
   const setList = (list: Contact[]) => {
     queryClient.cancelQueries({ queryKey: ["contacts"] });
@@ -47,6 +69,7 @@ export default function ContactsPage() {
       setList(list);
       setDialog("none");
       setDraft(null);
+      setNewTag("");
       toast(t("contacts.savedToast"));
     },
   });
@@ -102,14 +125,14 @@ export default function ContactsPage() {
         <button className={`ct__tag ${tagFilter === "all" ? "is-active" : ""}`} onClick={() => setTagFilter("all")}>
           {t("contacts.allTag", { n: contacts.length })}
         </button>
-        {seedTags.map((t) => (
+        {tagVocab.map((tg) => (
           <button
-            key={t.name}
-            className={`ct__tag ${tagFilter === t.name ? "is-active" : ""}`}
-            style={tagFilter === t.name ? { background: t.color, borderColor: t.color, color: "#fff" } : { borderColor: t.color, color: t.color }}
-            onClick={() => setTagFilter(t.name)}
+            key={tg.name}
+            className={`ct__tag ${tagFilter === tg.name ? "is-active" : ""}`}
+            style={tagFilter === tg.name ? { background: tg.color, borderColor: tg.color, color: "#fff" } : { borderColor: tg.color, color: tg.color }}
+            onClick={() => setTagFilter(tg.name)}
           >
-            {t.name} ({contacts.filter((c) => c.tags.includes(t.name)).length})
+            {tg.name} ({tg.count})
           </button>
         ))}
         <input
@@ -203,25 +226,53 @@ export default function ContactsPage() {
               <input className="input" type="date" value={draft.serviceDate ?? ""} onChange={(e) => setDraft({ ...draft, serviceDate: e.target.value || undefined })} /></div>
             <div className="field"><label>{t("contacts.tags")}</label>
               <div className="row wrap" style={{ gap: ".4rem" }}>
-                {seedTags.map((t) => {
-                  const on = draft.tags.includes(t.name);
+                {tagVocab.map((tg) => {
+                  const on = draft.tags.includes(tg.name);
                   return (
                     <button
-                      key={t.name}
+                      key={tg.name}
                       type="button"
                       className="ct__tag"
-                      style={on ? { background: t.color, borderColor: t.color, color: "#fff" } : { borderColor: t.color, color: t.color }}
-                      onClick={() => setDraft({ ...draft, tags: on ? draft.tags.filter((x) => x !== t.name) : [...draft.tags, t.name] })}
+                      style={on ? { background: tg.color, borderColor: tg.color, color: "#fff" } : { borderColor: tg.color, color: tg.color }}
+                      onClick={() => setDraft({ ...draft, tags: on ? draft.tags.filter((x) => x !== tg.name) : [...draft.tags, tg.name] })}
                     >
-                      {t.name}
+                      {tg.name}
                     </button>
                   );
                 })}
+                {draft.tags.filter((x) => !tagVocab.some((tg) => tg.name === x)).map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="ct__tag is-active"
+                    onClick={() => setDraft({ ...draft, tags: draft.tags.filter((x) => x !== tag) })}
+                  >
+                    {tag} ×
+                  </button>
+                ))}
+              </div>
+              <div className="row" style={{ gap: ".4rem", marginTop: ".5rem" }}>
+                <input
+                  className="input"
+                  style={{ height: "2rem", flex: 1 }}
+                  placeholder={t("contacts.tagPlaceholder")}
+                  value={newTag}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      commitNewTag();
+                    }
+                  }}
+                />
+                <button type="button" className="btn btn--soft btn--sm" onClick={commitNewTag} disabled={!newTag.trim()}>
+                  {t("common.add")}
+                </button>
               </div>
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-            <button className="btn btn--ghost" onClick={() => { setDialog("none"); setDraft(null); }}>{t("common.cancel")}</button>
+            <button className="btn btn--ghost" onClick={() => { setDialog("none"); setDraft(null); setNewTag(""); }}>{t("common.cancel")}</button>
             <button
               className="btn btn--brand"
               disabled={draft.firstName.trim().length === 0 || saveMutation.isPending}

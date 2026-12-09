@@ -61,7 +61,15 @@ before(async () => {
   tmpDir = mkdtempSync(join(tmpdir(), "megaboa-test-"));
   child = spawn(process.execPath, [tsxCli, "server/index.ts"], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), STORE_PATH: join(tmpDir, "store.json"), NODE_ENV: "test" },
+    env: {
+      ...process.env,
+      PORT: String(PORT),
+      STORE_PATH: join(tmpDir, "store.json"),
+      NODE_ENV: "test",
+      // The suite logs in as demo@megaboa.com, so boot the test server
+      // with the opt-in demo seed (SEED_DEMO=1).
+      SEED_DEMO: "1",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stderr?.on("data", (d) => {

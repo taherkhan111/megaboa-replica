@@ -11,9 +11,21 @@ npm run build   # typecheck + production build
 npm start       # production: one port — Express serves dist/ + API on http://127.0.0.1:5174
 npm test        # i18n gate (en/es parity) + API test suite (67 tests) against a throwaway store
 npm run check:i18n   # just the i18n parity gate
+SEED_DEMO=1 npm run dev   # optional: seed the demo Sunny Café account instead of an empty store
 ```
 
+**Fresh start:** the store ships **empty** — `server/data/store.json` has no users, businesses or reviews. Log in with your own email → onboarding → type your business name, category, Google account and locations; everything starts blank with defaults derived from your own business name. See [Fresh start](#fresh-start--your-own-businesses) below.
+
 **Try the flow:** log in with any email + password (min 4 chars) → 3-step onboarding (password → business name → simulated Google connect) → business picker → dashboard → Reviews. Then explore **Link, Send, Contacts, Templates** in the sidebar — and open `http://localhost:5173/preview/review-link` for the public QR funnel.
+
+## Fresh start — your own businesses
+
+The replica is set up for running **your own businesses** with zero demo residue:
+
+- **Empty by default** — `seedIfEmpty()` only seeds when `SEED_DEMO=1` is set; otherwise a new `store.json` boots with no users, businesses or reviews. Your first login creates your account, onboarding creates your first business, and every collection (reviews, contacts, templates, employees, GBP/website, usage, billing, team) starts empty with neutral defaults derived from your business name/category/location.
+- **No fake content anywhere** — home-dashboard KPIs, per-site cards, Search Console numbers, "Your results" and contact-tag chips are all derived from your real data; the leaderboard shows an empty state until you add employees; the simulated Google connect uses **your** login email and locations you type yourself (no Sunny Café accounts or Brooklyn locations).
+- **Demo account is opt-in** — `SEED_DEMO=1 npm run dev` seeds `demo@megaboa.com` with Sunny Café + Joe's Pizza and all the original demo content (useful for exploring a fully-populated app). Client-side demo content (café keywords, website/social copy) is gated on the canonical demo business id, so it never renders for your businesses.
+- **Reset** — stop the dev server and delete `server/data/store.json`; the next boot recreates it empty. (Git history holds older stores if you ever want one back.)
 
 ## What's implemented
 
@@ -89,7 +101,7 @@ npm run check:i18n   # just the i18n parity gate
 
 - **Add business** — the picker (`/choose-business`) has an **+ Add another business** button with a form (name, category, Google account, locations). The new business is created, selected and dropped straight into an empty `/home`.
 - **Scoped storage** — every localStorage data key is suffixed with the active business id (`mb.gbp#biz_123`, …) through `src/lib/scope.ts`; legacy unscoped keys are migrated once to the first business. Auth, the business list and reviews no longer live in localStorage — the API owns them (`server/data/store.json`, user-scoped sessions + `businessId`-keyed reviews).
-- **Demo seeds only for the first business** — the original Sunny Café account keeps its seeded reviews (served by the API), templates, employees, GBP profile, website, café copy and Phase 5 Settings data (usage meters, Gold plan, credits, history rows, team staff, notification emails). Every business added afterwards starts **completely empty**: no reviews, contacts, templates, employees, posts, GBP/website demo content, usage, billing history or team members (each new business gets the neutral Free plan with 0 usage). Defaults (review-link URL, opt-in URL, website subdomain/meta, maps keywords, AI-ranking name, social captions, website copy) are derived from the new business's own name/category/location.
+- **Demo seed is opt-in** — with no flag the store boots **empty** and nothing demo appears anywhere; `SEED_DEMO=1` seeds the original demo account (demo@megaboa.com) with Sunny Café + Joe's Pizza, their reviews, templates, employees, GBP profile, website, café copy and Phase 5 Settings data (usage meters, Gold plan, credits, history rows, team staff, notification emails). Client demo content (café keywords, website/social copy, demo KPI cards) is gated on the canonical demo business id, so your businesses never render it. Every business you create starts **completely empty**: no reviews, contacts, templates, employees, posts, GBP/website demo content, usage, billing history or team members (each new business gets the neutral Free plan with 0 usage). Defaults (review-link URL, opt-in URL, website subdomain/meta, maps keywords, AI-ranking name, social captions, website copy) are derived from the new business's own name/category/location.
 - **Clean switching** — changing the active business clears the TanStack Query cache (`main.tsx` subscription), so nothing bleeds between businesses. Verified in the browser: each business keeps its own reviews/templates/GBP/website/social data, contacts stay `All (0)` everywhere, and a template written on one business never appears on the other.
 
 ## Architecture
@@ -98,8 +110,9 @@ npm run check:i18n   # just the i18n parity gate
 server/
   index.ts               # Express API (:5174) — routes + error handler + first-boot seed
   store.ts               # JSON-file store (server/data/store.json), atomic writes
-  seed.ts                # demo user + both businesses (same ids as the client) + Sunny Café reviews,
-                          # plus the Phase 2/2B backfill (demo templates + employees seeded, rest empty)
+  seed.ts                # opt-in demo seed (SEED_DEMO=1): demo user + both businesses + Sunny Café reviews —
+                          # skipped by default so a fresh store boots empty; plus the Phase 2/2B backfill
+                          # (templates/employees initialized empty for every non-demo business)
   routes/auth.ts         # POST login · magic-link · verify · logout, GET session (bearer tokens)
   routes/businesses.ts   # GET/POST/PATCH — scoped to the signed-in user
   routes/reviews.ts      # GET · reply · delete-reply · toggle-visibility · ai-reply
@@ -125,7 +138,7 @@ src/
   store/auth.ts           # zustand + persist (session w/ token, businesses, active business)
   lib/http.ts             # fetch wrapper — bearer token, ApiError with status
   lib/scope.ts            # per-business localStorage scoping, legacy migration, name/slug helpers
-  lib/coreApi.ts          # Phase 1 API client (auth, businesses, reviews → HTTP; Google connect constants)
+  lib/coreApi.ts          # Phase 1 API client (auth, businesses, reviews → HTTP)
   lib/engagementApi.ts    # Phase 2 API client (contacts, templates, campaigns, quick requests, review link → HTTP)
   lib/peopleApi.ts        # Phase 2B API client (employees, widget settings, opt-in settings → HTTP)
   lib/visibilityApi.ts    # Phase 3 API client (rank grid, GBP profile, website, AI ranking, social posts → HTTP)
@@ -135,8 +148,8 @@ src/
   lib/plans.ts            # pure plan catalog (Free/Bronze/Silver/Gold) shared by the client and the server
   lib/performanceApi.ts  # Performance dashboard API client (competitor market, Google 30-day performance → HTTP)
   lib/performanceData.ts # pure deterministic Performance generators (competitors, Google report, Search Console queries) shared with the server
-  data/seed.ts            # demo reviews (shared with the API seed), sentiment report, KPIs
-  data/seedEngagement.ts  # templates + tag labels (contacts/campaigns start EMPTY — add your own)
+  data/seed.ts            # demo reviews + DEMO_BUSINESS_ID (shared with the API seed / client demo gates)
+  data/seedEngagement.ts  # demo templates (server-side, demo business only — contacts/campaigns start EMPTY)
   data/seedPeople.ts      # demo employees + leaderboard periods
   components/AppShell.tsx # sidebar + topbar layout (validates the session on mount)
   components/ui.tsx       # toast, stars, avatar, spinner
@@ -151,7 +164,7 @@ src/
 
 - **Stack:** React 19 · Vite · TypeScript (strict) · TanStack Query · Zustand · react-router v7 · i18next · qrcode · Express (API)
 - **Design:** Megaboa design tokens (`--ds-*`) + brand olive (`#6a9e2e`), Inter, pill buttons, card layout
-- **Run:** `npm run dev` starts **both** the Express API (`:5174`) and Vite (`:5173`, proxying `/api`); `npm run server` / `npm run dev:client` run them individually. `npm run build && npm start` runs the **production** build on one port — Express serves `dist/` with an SPA fallback (plus JSON 404s for unknown `/api` paths). Data persists in `server/data/store.json` (delete it to reset to the demo seed).
+- **Run:** `npm run dev` starts **both** the Express API (`:5174`) and Vite (`:5173`, proxying `/api`); `npm run server` / `npm run dev:client` run them individually. `npm run build && npm start` runs the **production** build on one port — Express serves `dist/` with an SPA fallback (plus JSON 404s for unknown `/api` paths). Data persists in `server/data/store.json` (delete it while the server is stopped to reset to an empty store; `SEED_DEMO=1` seeds the demo account on the next boot instead).
 - **Test:** `npm test` first runs the **i18n parity gate** (`scripts/check-i18n.mjs`, also standalone as `npm run check:i18n`): every `src/locales/en/<ns>.json` must have an `es` twin with identical key paths and `{{placeholder}}` sets, and every `t("ns.key")` literal in `src/` must resolve — so locale drift or a raw key can never ship. It then boots the API on `:5199` against a **throwaway store** (`STORE_PATH` in a temp dir) and exercises every endpoint family — auth, businesses, reviews, contacts/templates/campaigns/quick-requests/review-link, employees/widget/opt-in, visibility, agents, settings and performance — happy paths **plus validation/error branches** (67 tests). The canonical `store.json` is never touched; the temp dir is removed on exit.
 - **Backend status:** **Every mock family is now real HTTP** — all six phases plus the final Performance dashboard: Phase 1 (auth · businesses · reviews), Phase 2 (contacts · templates · campaigns · quick requests · review link), Phase 2B (employees · widget settings · opt-in settings), Phase 3 (rank analysis · AI ranking · Google Business Profile · website · social posts), Phase 4 (agent settings · GEO topics/articles · activity feed · cover library · bulk reply · chat planner), Phase 5 (limits · billing · account · team · notifications · history · integrations · location extras) and Performance (competitor scatter · Review Score ranking · Google 30-day report · AI sentiment report) — bearer sessions, magic links, server-persisted replies and engagement data, user-scoped business lists, AI reply generation on the server, CSV import parsed server-side, per-business defaults computed on read, opt-in submissions creating the Newsletter contact on the server, deterministic rank grids/AI rankings/chat plans/competitor markets/Google reports/sentiment reports generated on the server, and quick-send / AI actions logging into Settings → History + channel usage **on the server**. No `src/lib/*.ts` mock backends remain; every client goes through `lib/http.ts`.
 - **Code splitting:** `src/App.tsx` wraps every route in `React.lazy` + `Suspense` (spinner fallback); guards and the app shell stay eager.

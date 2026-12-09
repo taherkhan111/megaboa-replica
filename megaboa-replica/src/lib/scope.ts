@@ -1,4 +1,5 @@
 import { useAuth } from "../store/auth";
+import { DEMO_BUSINESS_ID } from "../data/seed";
 import type { Business } from "../types";
 
 /**
@@ -6,16 +7,15 @@ import type { Business } from "../types";
  *
  * Every API call carries its `businessId` (lib/http.ts) and the server
  * scopes all data itself — nothing business-related lives in localStorage
- * anymore. The first business is the demo account whose seeds the server
- * computes; every business added later starts empty with neutral defaults
- * derived from its name.
+ * anymore. Demo content is gated on the canonical demo business id (the
+ * record only exists when the API booted with SEED_DEMO=1), so every
+ * business you create starts empty with neutral defaults derived from its
+ * own name.
  */
 
-/** True for the first business ever created — the only one that gets demo seeds. */
+/** True only for the canonical demo business (absent on a fresh store). */
 export function isDemoBusiness(): boolean {
-  const { activeBusinessId, businesses } = useAuth.getState();
-  if (!activeBusinessId) return businesses.length === 0;
-  return businesses[0]?.id === activeBusinessId;
+  return useAuth.getState().activeBusinessId === DEMO_BUSINESS_ID;
 }
 
 /** The active business record, or null while none is selected. */
