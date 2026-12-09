@@ -335,6 +335,71 @@ describe("reviews — manual create + CSV import", () => {
     const qa = await api(`/reviews${q(qaBiz)}`);
     assert.equal(qa.body.length, 0); // qaBiz still empty for later suites
   });
+
+  it("edits a review in place", async () => {
+    const before = (await api(`/reviews${q(revBiz)}`)).body as Array<{ id: string; reviewerName: string }>;
+    const maria = before.find((r) => r.reviewerName === "QA Reviewer")!;
+    assert.ok(maria);
+
+    const ok = await api(`/reviews/${maria.id}`, {
+      method: "PATCH",
+      body: { text: "Updated: excellent croissants!", rating: 3 },
+    });
+    assert.equal(ok.status, 200);
+    const edited = (ok.body as Array<{ id: string; text: string; rating: number }>).find((r) => r.id === maria.id)!;
+    assert.equal(edited.text, "Updated: excellent croissants!");
+    assert.equal(edited.rating, 3);
+
+    const emptyText = await api(`/reviews/${maria.id}`, { method: "PATCH", body: { text: "   " } });
+    assert.equal(emptyText.status, 400);
+    const badSource = await api(`/reviews/${maria.id}`, { method: "PATCH", body: { source: "Telegraph" } });
+    assert.equal(badSource.status, 400);
+    const missing = await api("/reviews/r_does_not_exist", { method: "PATCH", body: { text: "x" } });
+    assert.equal(missing.status, 404);
+
+    // ownership: a different signed-in user cannot edit this review
+    const other = await api("/auth/login", {
+      method: "POST",
+      body: { email: "qa@example.com", password: "test1234" },
+      auth: false,
+    });
+    const foreign = await fetch(`${BASE}/reviews/${maria.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: `Bearer ${other.body.token}` },
+      body: JSON.stringify({ text: "hijacked" }),
+    });
+    assert.equal(foreign.status, 404);
+    assert.equal((await api(`/reviews${q(revBiz)}`)).body.length, 3); // count unchanged
+  });
+
+  it("deletes a review", async () => {
+    const before = (await api(`/reviews${q(revBiz)}`)).body as Array<{ id: string; reviewerName: string }>;
+    const imported = before.find((r) => r.reviewerName === "Doe, Jane")!;
+    assert.ok(imported);
+
+    const del = await api(`/reviews/${imported.id}`, { method: "DELETE" });
+    assert.equal(del.status, 200);
+    assert.equal(del.body.length, 2);
+    assert.ok(!(del.body as Array<{ id: string }>).some((r) => r.id === imported.id));
+
+    const again = await api(`/reviews/${imported.id}`, { method: "DELETE" });
+    assert.equal(again.status, 404);
+
+    // ownership: another signed-in user cannot delete a review that still exists
+    const remaining = (await api(`/reviews${q(revBiz)}`)).body as Array<{ id: string }>;
+    const other = await api("/auth/login", {
+      method: "POST",
+      body: { email: "other@example.com", password: "test1234" },
+      auth: false,
+    });
+    const foreign = await fetch(`${BASE}/reviews/${remaining[0].id}`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${other.body.token}` },
+    });
+    assert.equal(foreign.status, 404);
+    assert.equal((await api(`/reviews${q(revBiz)}`)).body.length, 2);
+    assert.equal((await api(`/reviews${q(DEMO)}`)).body.length, 12); // demo untouched
+  });
 });
 
 /* ============================================================ engagement */

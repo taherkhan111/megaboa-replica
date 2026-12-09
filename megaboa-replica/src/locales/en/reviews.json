@@ -57,5 +57,14 @@
   "skippedSuffix_one": " · {{count}} skipped",
   "skippedSuffix_other": " · {{count}} skipped",
   "emptyTitle": "No reviews yet",
-  "emptyDesc": "Add your first review manually or import a CSV export — every dashboard fills in as reviews arrive."
+  "emptyDesc": "Add your first review manually or import a CSV export — every dashboard fills in as reviews arrive.",
+  "edit": "Edit",
+  "delete": "Delete",
+  "editReviewTitle": "Edit review",
+  "deleteConfirm": "Delete the review from {{name}}? This can't be undone.",
+  "updatedToast": "Review updated ✓",
+  "deletedToast": "Review deleted",
+  "chooseFile": "Choose file",
+  "downloadSample": "Download sample",
+  "dropHint": "…or drop a .csv file here"
 }

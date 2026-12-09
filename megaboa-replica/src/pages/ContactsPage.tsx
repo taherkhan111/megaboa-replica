@@ -107,6 +107,26 @@ export default function ContactsPage() {
 
   const SAMPLE_CSV = "First Name,Last Name,Phone,Email,Service Date,Service Time,Tag";
 
+  function loadCsvFile(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => setCsvText(String(reader.result ?? ""));
+    reader.readAsText(file);
+  }
+
+  function downloadSample() {
+    const sample = [
+      SAMPLE_CSV,
+      "Jane,Doe,+15551234567,jane@example.com,2026-01-01,10:00,VIP",
+      "Sam,Rivera,,sam@example.com,,,",
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([sample], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "megaboa-contacts-sample.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div>
       <div className="row row--between wrap" style={{ marginBottom: "1rem" }}>
@@ -291,16 +311,43 @@ export default function ContactsPage() {
           <p className="muted small">
             {t("contacts.columnsLabel")} <b>First Name, Last Name, Phone, Email, Service Date, Service Time, Tag</b> {t("contacts.columnsHint")}
           </p>
-          <textarea
-            className="textarea"
-            rows={7}
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            placeholder={SAMPLE_CSV}
-            style={{ fontFamily: "monospace", fontSize: 12.5 }}
-          />
-          <div className="row row--between" style={{ marginTop: "0.9rem" }}>
-            <button className="btn btn--ghost btn--sm" onClick={() => setCsvText(SAMPLE_CSV)}>{t("contacts.insertHeader")}</button>
+          <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const f = e.dataTransfer.files?.[0];
+              if (f) loadCsvFile(f);
+            }}
+            style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}
+          >
+            <textarea
+              className="textarea"
+              rows={7}
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              placeholder={SAMPLE_CSV}
+              style={{ fontFamily: "monospace", fontSize: 12.5 }}
+            />
+            <span className="muted small">{t("contacts.dropHint")}</span>
+          </div>
+          <div className="row row--between" style={{ marginTop: "0.9rem", gap: "0.5rem", flexWrap: "wrap" }}>
+            <div className="row" style={{ gap: "0.4rem" }}>
+              <label className="btn btn--ghost btn--sm" style={{ cursor: "pointer" }}>
+                {t("contacts.chooseFile")}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) loadCsvFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <button className="btn btn--ghost btn--sm" onClick={() => setCsvText(SAMPLE_CSV)}>{t("contacts.insertHeader")}</button>
+              <button className="btn btn--ghost btn--sm" onClick={downloadSample}>{t("contacts.downloadSample")}</button>
+            </div>
             <div className="row">
               <button className="btn btn--ghost" onClick={() => setDialog("none")}>{t("common.cancel")}</button>
               <button

@@ -35,7 +35,10 @@
   "saveContact": "Guardar contacto",
   "importTitle": "Importar contactos desde CSV",
   "columnsLabel": "Columnas:",
-  "columnsHint": "— pega tu CSV abajo (solo se necesita la cabecera para empezar).",
+  "columnsHint": "— pega tu CSV abajo o sube un archivo (solo se necesita la cabecera para empezar).",
   "insertHeader": "Insertar fila de cabecera",
-  "importing": "Importando…"
+  "importing": "Importando…",
+  "chooseFile": "Elegir archivo",
+  "downloadSample": "Descargar ejemplo",
+  "dropHint": "…o arrastra un archivo .csv aquí"
 }

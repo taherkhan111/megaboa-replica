@@ -35,7 +35,10 @@
   "saveContact": "Save contact",
   "importTitle": "Import contacts from CSV",
   "columnsLabel": "Columns:",
-  "columnsHint": "— paste your CSV below (only the header is required to start).",
+  "columnsHint": "— paste your CSV below or upload a file (only the header is required to start).",
   "insertHeader": "Insert header row",
-  "importing": "Importing…"
+  "importing": "Importing…",
+  "chooseFile": "Choose file",
+  "downloadSample": "Download sample",
+  "dropHint": "…or drop a .csv file here"
 }

@@ -57,5 +57,14 @@
   "skippedSuffix_one": " · {{count}} omitida",
   "skippedSuffix_other": " · {{count}} omitidas",
   "emptyTitle": "Aún no hay reseñas",
-  "emptyDesc": "Añade tu primera reseña manualmente o importa un CSV — todos los paneles se completan a medida que llegan reseñas."
+  "emptyDesc": "Añade tu primera reseña manualmente o importa un CSV — todos los paneles se completan a medida que llegan reseñas.",
+  "edit": "Editar",
+  "delete": "Eliminar",
+  "editReviewTitle": "Editar reseña",
+  "deleteConfirm": "¿Eliminar la reseña de {{name}}? Esto no se puede deshacer.",
+  "updatedToast": "Reseña actualizada ✓",
+  "deletedToast": "Reseña eliminada",
+  "chooseFile": "Elegir archivo",
+  "downloadSample": "Descargar ejemplo",
+  "dropHint": "…o arrastra un archivo .csv aquí"
 }

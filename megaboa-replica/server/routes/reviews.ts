@@ -61,6 +61,52 @@ reviewsRouter.delete("/:id/reply", (req, res) => {
   res.json(listFor(found.bizId));
 });
 
+/** PATCH /api/reviews/:id — edit a review's content (name/source/rating/date/text). */
+reviewsRouter.patch("/:id", (req, res) => {
+  const email = res.locals.email as string;
+  const found = locate(email, req.params.id);
+  if (!found) return res.status(404).json({ error: "Review not found." });
+  const patch = (req.body ?? {}) as Partial<Review>;
+  if ("reviewerName" in patch && !patch.reviewerName?.trim()) {
+    return res.status(400).json({ error: "Reviewer name is required." });
+  }
+  if ("text" in patch && !patch.text?.trim()) {
+    return res.status(400).json({ error: "Review text is required." });
+  }
+  if ("source" in patch && !normalizeSource(patch.source)) {
+    return res.status(400).json({ error: "Source must be Google, Facebook or Private Feedback." });
+  }
+  if ("rating" in patch) {
+    const rating = Number(patch.rating);
+    if (!Number.isFinite(rating) || rating < 1) return res.status(400).json({ error: "Rating is required." });
+  }
+  commit(() => {
+    const r = found.review;
+    if (patch.reviewerName != null) r.reviewerName = patch.reviewerName.trim();
+    if (patch.source != null) r.source = normalizeSource(patch.source)!;
+    if (patch.rating != null) {
+      const max = r.maxRating;
+      r.rating = Math.min(Math.round(Number(patch.rating)), max);
+    }
+    if (patch.text != null) r.text = patch.text.trim();
+    if (patch.date != null) r.date = parseDate(patch.date);
+  });
+  res.json(listFor(found.bizId));
+});
+
+/** DELETE /api/reviews/:id — remove a review entirely (bad import, wrong business, etc.). */
+reviewsRouter.delete("/:id", (req, res) => {
+  const email = res.locals.email as string;
+  const found = locate(email, req.params.id);
+  if (!found) return res.status(404).json({ error: "Review not found." });
+  commit((store) => {
+    const list = store.reviews[found.bizId] ?? [];
+    const idx = list.findIndex((r) => r.id === found.review.id);
+    if (idx >= 0) list.splice(idx, 1);
+  });
+  res.json(listFor(found.bizId));
+});
+
 reviewsRouter.post("/:id/toggle-visibility", (req, res) => {
   const email = res.locals.email as string;
   const found = locate(email, req.params.id);

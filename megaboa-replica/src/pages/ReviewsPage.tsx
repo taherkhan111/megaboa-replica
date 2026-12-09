@@ -5,11 +5,13 @@ import { useTranslation } from "react-i18next";
 import {
   apiCreateReview,
   apiDeleteReply,
+  apiDeleteReview,
   apiGenerateAiReply,
   apiGetReviews,
   apiImportReviews,
   apiReplyToReview,
   apiToggleWidgetVisibility,
+  apiUpdateReview,
 } from "../lib/coreApi";
 import { Avatar, Spinner, Stars, useToast } from "../components/ui";
 import { Overlay } from "./ContactsPage";
@@ -31,6 +33,12 @@ const emptyDraft = (): Draft => ({
 
 const SAMPLE_CSV = "Reviewer Name,Source,Rating,Date,Text";
 
+const SAMPLE_CSV_FILE = [
+  SAMPLE_CSV,
+  '"Sample Reviewer",Google,5,2026-01-01,"Great place, loved it!"',
+  "Another Customer,Facebook,4,2026-01-02,Friendly and fast",
+].join("\n");
+
 export default function ReviewsPage() {
   const { t } = useTranslation();
   const toast = useToast();
@@ -43,6 +51,7 @@ export default function ReviewsPage() {
   const [minRating, setMinRating] = useState(1);
   const [dialog, setDialog] = useState<Dialog>("none");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [csvText, setCsvText] = useState("");
 
   const [replyFor, setReplyFor] = useState<string | null>(null);
@@ -107,17 +116,71 @@ export default function ReviewsPage() {
     onError: (e) => toast(e.message),
   });
 
+  const updateMutation = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<Review> }) => apiUpdateReview(id, patch),
+    onSuccess: (list) => {
+      invalidate(list);
+      closeDialog();
+      toast(t("reviews.updatedToast"));
+    },
+    onError: (e) => toast(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDeleteReview(id),
+    onSuccess: (list) => {
+      invalidate(list);
+      toast(t("reviews.deletedToast"));
+    },
+    onError: (e) => toast(e.message),
+  });
+
+  function closeDialog() {
+    setDialog("none");
+    setDraft(null);
+    setEditingId(null);
+  }
+
+  function startEdit(r: Review) {
+    setEditingId(r.id);
+    setDraft({
+      reviewerName: r.reviewerName,
+      source: r.source,
+      rating: r.rating,
+      date: r.date.slice(0, 10),
+      text: r.text,
+    });
+    setDialog("add");
+  }
+
+  function loadCsvFile(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => setCsvText(String(reader.result ?? ""));
+    reader.readAsText(file);
+  }
+
+  function downloadSample() {
+    const url = URL.createObjectURL(new Blob([SAMPLE_CSV_FILE], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "megaboa-reviews-sample.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   function submitAdd() {
     if (!draft) return;
     if (!draft.reviewerName.trim()) return toast(t("reviews.errName"));
     if (!draft.text.trim()) return toast(t("reviews.errText"));
-    createMutation.mutate({
+    const input = {
       reviewerName: draft.reviewerName.trim(),
       source: draft.source,
       rating: draft.rating,
       text: draft.text.trim(),
       date: draft.date,
-    });
+    };
+    if (editingId) updateMutation.mutate({ id: editingId, patch: input });
+    else createMutation.mutate(input);
   }
 
   async function generateAiReply(review: Review) {
@@ -159,7 +222,7 @@ export default function ReviewsPage() {
         </div>
         <div className="row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
           <button className="btn btn--ghost" onClick={() => setDialog("import")}>{t("reviews.importCsv")}</button>
-          <button className="btn btn--soft" onClick={() => { setDraft(emptyDraft()); setDialog("add"); }}>
+          <button className="btn btn--soft" onClick={() => { setEditingId(null); setDraft(emptyDraft()); setDialog("add"); }}>
             {t("reviews.addReview")}
           </button>
           <button className="btn btn--brand" onClick={() => toast(t("reviews.sendRequestToast"))}>
@@ -219,7 +282,7 @@ export default function ReviewsPage() {
           <b>{t("reviews.emptyTitle")}</b>
           <span className="muted small">{t("reviews.emptyDesc")}</span>
           <div className="row" style={{ justifyContent: "center", gap: "0.6rem", marginTop: "0.7rem" }}>
-            <button className="btn btn--brand btn--sm" onClick={() => { setDraft(emptyDraft()); setDialog("add"); }}>
+            <button className="btn btn--brand btn--sm" onClick={() => { setEditingId(null); setDraft(emptyDraft()); setDialog("add"); }}>
               {t("reviews.addReview")}
             </button>
             <button className="btn btn--ghost btn--sm" onClick={() => setDialog("import")}>
@@ -341,6 +404,19 @@ export default function ReviewsPage() {
                     >
                       {t("reviews.share")}
                     </button>
+                    <button className="btn btn--ghost btn--sm" onClick={() => startEdit(r)}>
+                      {t("reviews.edit")}
+                    </button>
+                    <button
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => {
+                        if (window.confirm(t("reviews.deleteConfirm", { name: r.reviewerName }))) {
+                          deleteMutation.mutate(r.id);
+                        }
+                      }}
+                    >
+                      {t("reviews.delete")}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -349,10 +425,10 @@ export default function ReviewsPage() {
         </div>
       )}
 
-      {/* add-review dialog */}
+      {/* add / edit review dialog */}
       {dialog === "add" && draft && (
-        <Overlay onClose={() => { setDialog("none"); setDraft(null); }}>
-          <h2 style={{ fontSize: 19 }}>{t("reviews.addReviewTitle")}</h2>
+        <Overlay onClose={closeDialog}>
+          <h2 style={{ fontSize: 19 }}>{editingId ? t("reviews.editReviewTitle") : t("reviews.addReviewTitle")}</h2>
           <div className="rev__form">
             <div className="field">
               <label>{t("reviews.reviewerName")}</label>
@@ -410,11 +486,15 @@ export default function ReviewsPage() {
             </div>
           </div>
           <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem", gap: "0.5rem" }}>
-            <button className="btn btn--ghost" onClick={() => { setDialog("none"); setDraft(null); }}>
+            <button className="btn btn--ghost" onClick={closeDialog}>
               {t("common.cancel")}
             </button>
-            <button className="btn btn--brand" disabled={createMutation.isPending} onClick={submitAdd}>
-              {createMutation.isPending ? t("common.saving") : t("reviews.saveReview")}
+            <button
+              className="btn btn--brand"
+              disabled={createMutation.isPending || updateMutation.isPending}
+              onClick={submitAdd}
+            >
+              {createMutation.isPending || updateMutation.isPending ? t("common.saving") : t("reviews.saveReview")}
             </button>
           </div>
         </Overlay>
@@ -425,18 +505,47 @@ export default function ReviewsPage() {
         <Overlay onClose={() => { setDialog("none"); setCsvText(""); }}>
           <h2 style={{ fontSize: 19 }}>{t("reviews.importTitle")}</h2>
           <p className="muted small">{t("reviews.importHint")}</p>
-          <textarea
-            className="textarea"
-            rows={7}
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            placeholder={SAMPLE_CSV}
-            style={{ fontFamily: "monospace", fontSize: 12.5 }}
-          />
-          <div className="row row--between" style={{ marginTop: "0.9rem" }}>
-            <button className="btn btn--ghost btn--sm" onClick={() => setCsvText(SAMPLE_CSV)}>
-              {t("reviews.insertHeader")}
-            </button>
+          <div
+            className="rev__drop"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const f = e.dataTransfer.files?.[0];
+              if (f) loadCsvFile(f);
+            }}
+          >
+            <textarea
+              className="textarea"
+              rows={7}
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              placeholder={SAMPLE_CSV}
+              style={{ fontFamily: "monospace", fontSize: 12.5 }}
+            />
+            <span className="muted small">{t("reviews.dropHint")}</span>
+          </div>
+          <div className="row row--between" style={{ marginTop: "0.9rem", gap: "0.5rem", flexWrap: "wrap" }}>
+            <div className="row" style={{ gap: "0.4rem" }}>
+              <label className="btn btn--ghost btn--sm" style={{ cursor: "pointer" }}>
+                {t("reviews.chooseFile")}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) loadCsvFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <button className="btn btn--ghost btn--sm" onClick={() => setCsvText(SAMPLE_CSV)}>
+                {t("reviews.insertHeader")}
+              </button>
+              <button className="btn btn--ghost btn--sm" onClick={downloadSample}>
+                {t("reviews.downloadSample")}
+              </button>
+            </div>
             <div className="row">
               <button className="btn btn--ghost" onClick={() => { setDialog("none"); setCsvText(""); }}>
                 {t("common.cancel")}
@@ -455,6 +564,7 @@ export default function ReviewsPage() {
 
       <style>{`
         .rev__filters { gap: .6rem; margin: .9rem 0 1rem; }
+        .rev__drop { display: flex; flex-direction: column; gap: .35rem; }
         .rev__form { display: flex; flex-direction: column; gap: .8rem; margin-top: .9rem; }
         .rev__form .field { display: flex; flex-direction: column; gap: .3rem; }
         .rev__form label { font-size: 12.5px; font-weight: 600; color: var(--ds-text-2); }

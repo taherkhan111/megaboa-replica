@@ -108,6 +108,18 @@ export async function apiImportReviews(csv: string): Promise<{ list: Review[]; i
   return { ...res, list: [...res.list].sort(byNewest) };
 }
 
+/** Edit a review's content (Reviews page → "Edit"). */
+export async function apiUpdateReview(id: string, patch: Partial<Review>): Promise<Review[]> {
+  const list = await apiFetch<Review[]>(`/reviews/${id}`, { method: "PATCH", body: patch });
+  return [...list].sort(byNewest);
+}
+
+/** Delete a review entirely (Reviews page → "Delete"). */
+export async function apiDeleteReview(id: string): Promise<Review[]> {
+  const list = await apiFetch<Review[]>(`/reviews/${id}`, { method: "DELETE" });
+  return [...list].sort(byNewest);
+}
+
 export async function apiGenerateAiReply(review: Review): Promise<string> {
   const { reply } = await apiFetch<{ reply: string }>(`/reviews/${review.id}/ai-reply`, {
     method: "POST",
