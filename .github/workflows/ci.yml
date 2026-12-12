@@ -31,3 +31,29 @@ jobs:
       # then the API suite boots its throwaway store on :5199
       - name: Test (i18n gate + API suite)
         run: npm test
+
+  # Playwright e2e (fresh demo store via e2e/start-server.mjs) + the axe
+  # accessibility audit. Boots the dev pair, so no build step is required;
+  # runs in parallel with verify.
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: megaboa-replica
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: megaboa-replica/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E (Playwright + axe)
+        run: npm run test:e2e
