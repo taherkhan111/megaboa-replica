@@ -64,13 +64,5 @@
   "noReviewsDesc": "Cuando los clientes califiquen a {{name}}, su retroalimentación aparecerá aquí, junto con sugerencias de respuesta, análisis de sentimiento y estadísticas de ranking.",
   "yourBusiness": "tu negocio",
   "setupReviewLink": "Configura tu enlace de reseñas",
-  "importContacts": "Importar contactos",
-  "scatterAria": "Gráfico de dispersión del análisis de competidores",
-  "quadHiddenChampions": "CAMPEONES OCULTOS",
-  "quadMarketLeader": "LÍDER DEL MERCADO",
-  "quadLowVisibility": "VISIBILIDAD BAJA",
-  "quadReputationRisk": "RIESGO DE REPUTACIÓN",
-  "axisReviews": "Número de reseñas",
-  "axisRating": "Calificación promedio",
-  "dotTooltip": "{{name}} — {{reviews}} reseñas · ★ {{rating}} · Review Score {{score}}"
+  "importContacts": "Importar contactos"
 }

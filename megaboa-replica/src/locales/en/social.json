@@ -13,7 +13,6 @@
   "thStatus": "Status",
   "thDate": "Date",
   "deleteConfirm": "Delete?",
-  "statusDraft": "Draft",
   "statusScheduled": "Scheduled",
   "statusPublished": "Published",
   "statusFailed": "Failed",

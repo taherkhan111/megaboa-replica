@@ -64,13 +64,5 @@
   "noReviewsDesc": "Once customers review {{name}}, their feedback will show up here — along with reply suggestions, sentiment analysis and ranking stats.",
   "yourBusiness": "your business",
   "setupReviewLink": "Set up your Review Link",
-  "importContacts": "Import contacts",
-  "scatterAria": "Competitor analysis scatter chart",
-  "quadHiddenChampions": "HIDDEN CHAMPIONS",
-  "quadMarketLeader": "MARKET LEADER",
-  "quadLowVisibility": "LOW VISIBILITY",
-  "quadReputationRisk": "REPUTATION RISK",
-  "axisReviews": "Number of Reviews",
-  "axisRating": "Average Rating",
-  "dotTooltip": "{{name}} — {{reviews}} Reviews · ★ {{rating}} · Review Score {{score}}"
+  "importContacts": "Import contacts"
 }
