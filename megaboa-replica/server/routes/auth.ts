@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { rateLimit } from "../ratelimit";
 import { commit, db } from "../store";
 
 /**
@@ -11,9 +12,27 @@ import { commit, db } from "../store";
  * addresses may *create* an account (login, magic-link request and verify
  * all consult it before the first sign-in). Existing accounts keep working;
  * unset = open signup (local/dev default).
+ *
+ * All three attempt endpoints also share a per-client rate-limit bucket
+ * (see ratelimit.ts): AUTH_RATE_LIMIT_MAX attempts per
+ * AUTH_RATE_LIMIT_WINDOW_MS window, 429 + Retry-After beyond it.
  */
 
 export const authRouter = Router();
+
+function intEnv(name: string, fallback: number, min: number): number {
+  const v = Number(process.env[name]);
+  return Number.isFinite(v) && v >= min ? Math.floor(v) : fallback;
+}
+
+/** Effective auth budget (also reported in the startup posture log). */
+export const AUTH_RATE = {
+  max: intEnv("AUTH_RATE_LIMIT_MAX", 20, 1),
+  windowMs: intEnv("AUTH_RATE_LIMIT_WINDOW_MS", 15 * 60 * 1000, 100),
+};
+
+/** One bucket for login + magic-link + verify: spraying across routes does not multiply the budget. */
+const authAttempt = rateLimit("auth", AUTH_RATE.max, AUTH_RATE.windowMs);
 
 const INVITE_ONLY = "Invite-only deployment: that email address is not on the allowlist.";
 
@@ -36,7 +55,7 @@ function issueSession(email: string): string {
   return token;
 }
 
-authRouter.post("/login", (req, res) => {
+authRouter.post("/login", authAttempt, (req, res) => {
   const { email, password } = (req.body ?? {}) as { email?: string; password?: string };
   if (!email || !email.includes("@")) {
     return res.status(400).json({ error: "Enter a valid email address." });
@@ -56,7 +75,7 @@ authRouter.post("/login", (req, res) => {
   res.json({ token: issueSession(normalized), email: normalized });
 });
 
-authRouter.post("/magic-link", (req, res) => {
+authRouter.post("/magic-link", authAttempt, (req, res) => {
   const { email } = (req.body ?? {}) as { email?: string };
   if (!email || !email.includes("@")) {
     return res.status(400).json({ error: "Enter a valid email address." });
@@ -73,7 +92,7 @@ authRouter.post("/magic-link", (req, res) => {
   res.json({ token });
 });
 
-authRouter.post("/verify", (req, res) => {
+authRouter.post("/verify", authAttempt, (req, res) => {
   const { email, token } = (req.body ?? {}) as { email?: string; token?: string };
   const normalized = email?.trim().toLowerCase();
   if (normalized && !canCreateAccount(normalized)) {

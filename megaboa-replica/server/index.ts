@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startBackups } from "./backups";
-import { authRouter } from "./routes/auth";
+import { authRouter, AUTH_RATE } from "./routes/auth";
 import { agentsRouter } from "./routes/agents";
 import { backupRouter } from "./routes/backup";
 import { settingsRouter } from "./routes/settings";
@@ -102,4 +102,6 @@ app.listen(PORT, "127.0.0.1", () => {
   );
   const owners = (process.env.BACKUP_OWNER ?? "").split(",").filter((s) => s.trim());
   if (owners.length > 0) console.log(`[api] backup export/restore restricted to ${owners.length} owner(s) (BACKUP_OWNER)`);
+  const win = AUTH_RATE.windowMs >= 60_000 ? `${AUTH_RATE.windowMs / 60_000} min` : `${AUTH_RATE.windowMs} ms`;
+  console.log(`[api] auth rate limit: ${AUTH_RATE.max} attempts / ${win} per client (AUTH_RATE_LIMIT_MAX, AUTH_RATE_LIMIT_WINDOW_MS)`);
 });

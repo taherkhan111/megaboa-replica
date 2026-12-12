@@ -1136,3 +1136,80 @@ describe("signup allowlist (public hosting)", () => {
     assert.equal((await post2("/auth/verify", { email: "owner@example.com", token: "bogus" })).status, 401);
   });
 });
+
+/* ================================= auth rate limit (public hosting) */
+
+describe("auth rate limit (public hosting)", () => {
+  // A third server instance with a tiny budget, to exercise the per-client
+  // limiter that protects a publicly tunneled deployment from brute force.
+  const PORT3 = 5201;
+  const BASE3 = `http://127.0.0.1:${PORT3}/api`;
+  let child3: ChildProcess | null = null;
+  let tmp3 = "";
+
+  const post3 = async (path: string, body: unknown) => {
+    const r = await fetch(`${BASE3}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let parsed: { error?: string } | null = null;
+    try {
+      parsed = (await r.json()) as { error?: string };
+    } catch {
+      /* non-JSON body */
+    }
+    return { status: r.status, body: parsed, retryAfter: r.headers.get("retry-after") };
+  };
+
+  before(async () => {
+    tmp3 = mkdtempSync(join(tmpdir(), "megaboa-rl-"));
+    child3 = spawn(process.execPath, [tsxCli, "server/index.ts"], {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        PORT: String(PORT3),
+        STORE_PATH: join(tmp3, "store.json"),
+        NODE_ENV: "test",
+        // Tiny budget on purpose: 3 attempts per 700 ms window.
+        AUTH_RATE_LIMIT_MAX: "3",
+        AUTH_RATE_LIMIT_WINDOW_MS: "700",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let up = false;
+    for (let i = 0; i < 60 && !up; i++) {
+      try {
+        up = (await fetch(`${BASE3}/health`)).ok;
+      } catch {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    if (!up) throw new Error("rate-limit test server did not start");
+  });
+
+  after(() => {
+    child3?.kill();
+    if (tmp3) rmSync(tmp3, { recursive: true, force: true });
+  });
+
+  it("caps shared auth attempts per client with 429 + Retry-After", async () => {
+    for (let i = 0; i < 3; i++) {
+      const r = await post3("/auth/login", { email: `rl${i}@example.com`, password: "secret123" });
+      assert.equal(r.status, 200);
+    }
+    const blocked = await post3("/auth/login", { email: "rl-blocked@example.com", password: "secret123" });
+    assert.equal(blocked.status, 429);
+    assert.ok(Number(blocked.retryAfter) >= 1, `Retry-After missing: ${blocked.retryAfter}`);
+    assert.match(String(blocked.body?.error), /too many attempts/i);
+    // login, magic-link and verify share one bucket — other routes do not
+    assert.equal((await post3("/auth/magic-link", { email: "probe@example.com" })).status, 429);
+    assert.equal((await fetch(`${BASE3}/health`)).status, 200);
+  });
+
+  it("forgets expired attempts once the window rolls over", async () => {
+    await new Promise((r) => setTimeout(r, 800)); // window was 700 ms
+    const r = await post3("/auth/login", { email: "rl-after-window@example.com", password: "secret123" });
+    assert.equal(r.status, 200);
+  });
+});
