@@ -2,6 +2,16 @@
 
 A replica of [Megaboa](https://app.megaboa.com/) (local-business reputation & visibility platform), built from the feature analysis in [`../MEGABOA-ANALYSIS.md`](../MEGABOA-ANALYSIS.md).
 
+## Screenshots
+
+| Dashboard | Reviews |
+| --- | --- |
+| ![Dashboard: KPIs, Google/Facebook source cards, goal progress and agent activity](docs/screenshots/dashboard.png) | ![Reviews: source/rating filters, AI reply generation, per-review actions](docs/screenshots/reviews.png) |
+
+| Performance dashboard | Full Spanish UI |
+| --- | --- |
+| ![Performance dashboard with review statistics, goal and feedback summary](docs/screenshots/performance.png) | ![The same dashboard rendered entirely in Español](docs/screenshots/dashboard-es.png) |
+
 ## Quick start
 
 ```bash

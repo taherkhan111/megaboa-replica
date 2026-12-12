@@ -5,6 +5,16 @@ rebuilt from a black-box analysis of the live product — plus the analysis note
 
 [![CI](https://github.com/taherkhan111/megaboa-replica/actions/workflows/ci.yml/badge.svg)](https://github.com/taherkhan111/megaboa-replica/actions/workflows/ci.yml)
 
+## Screenshots
+
+| Dashboard | Reviews |
+| --- | --- |
+| ![Dashboard: KPIs, Google/Facebook source cards, goal progress and agent activity](megaboa-replica/docs/screenshots/dashboard.png) | ![Reviews: source/rating filters, AI reply generation, per-review actions](megaboa-replica/docs/screenshots/reviews.png) |
+
+| Performance dashboard | Full Spanish UI |
+| --- | --- |
+| ![Performance dashboard with review statistics, goal and feedback summary](megaboa-replica/docs/screenshots/performance.png) | ![The same dashboard rendered entirely in Español](megaboa-replica/docs/screenshots/dashboard-es.png) |
+
 ## Repository layout
 
 | Path | What it is |
