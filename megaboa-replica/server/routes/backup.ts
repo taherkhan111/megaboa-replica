@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { commit, db, replaceStore } from "../store";
-import { bearerToken, requireAuth } from "./auth";
+import { bearerToken, requireAuth, SESSION_TTL_MS } from "./auth";
 
 /**
  * Backup routes — full-store export (GET, JSON attachment) and restore
@@ -48,7 +48,12 @@ backupRouter.post("/restore", (req, res) => {
   // Keep the caller signed in even if the snapshot predates their session.
   commit((store) => {
     if (!store.sessions.some((s) => s.token === token)) {
-      store.sessions.push({ token, email, createdAt: new Date().toISOString() });
+      store.sessions.push({
+        token,
+        email,
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
+      });
     }
   });
   res.json({ ok: true, users: db().users.length, businesses: db().businesses.length });

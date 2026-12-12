@@ -28,6 +28,15 @@ export interface Session {
   token?: string;
 }
 
+/** One entry of the account auth trail (Settings → History → Account activity). */
+export interface AuthEvent {
+  id: string;
+  email: string;
+  action: "login" | "magic_link_requested" | "magic_link_login" | "logout" | "logout_all";
+  at: string;
+  detail?: string;
+}
+
 export interface SentimentReport {
   summary: string;
   whatsGoingWell: string[];

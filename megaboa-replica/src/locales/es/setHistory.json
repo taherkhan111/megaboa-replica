@@ -5,6 +5,11 @@
   "refreshing": "Actualizando…",
   "tabMessages": "Mensajes",
   "tabAi": "IA",
+  "tabSecurity": "Actividad de la cuenta",
+  "secTitle": "Actividad de la cuenta",
+  "secDesc": "Inicios de sesión, enlaces mágicos y cierres de sesión registrados en esta cuenta. Las sesiones expiran tras un período de inactividad y pueden revocarse todas a la vez.",
+  "secEmpty": "Aún no hay actividad de la cuenta registrada.",
+  "thAction": "Acción",
   "filters": "Filtros",
   "clearFilters": "Limpiar filtros",
   "emptyFiltered": "Ninguna invitación de reseña coincide con los filtros seleccionados. Ajusta los criterios de filtro e inténtalo de nuevo.",
@@ -76,5 +81,14 @@
   "scheduledAt": "Programado para",
   "noInfo": "Información no disponible",
   "whatItDoes": "Qué hace",
-  "aiTokensTitle": "Los tokens de IA que esta acción utilizó de tu cuota mensual."
+  "aiTokensTitle": "Los tokens de IA que esta acción utilizó de tu cuota mensual.",
+  "actLogin": "Sesión iniciada",
+  "actMagicRequested": "Enlace mágico solicitado",
+  "actMagicLogin": "Sesión iniciada con enlace mágico",
+  "actLogout": "Sesión cerrada",
+  "actLogoutAll": "Sesión cerrada en todas partes",
+  "signOutAll": "Cerrar sesión en todos los dispositivos",
+  "signOutAllTitle": "¿Cerrar sesión en todos los dispositivos?",
+  "signOutAllDesc": "Esto revoca inmediatamente todas las sesiones activas de esta cuenta, incluida esta. Deberás iniciar sesión de nuevo en cada dispositivo.",
+  "signOutAllConfirm": "Cerrar sesión en todas partes"
 }

@@ -1,4 +1,4 @@
-import type { Business, Review, ReviewSource } from "../types";
+import type { AuthEvent, Business, Review, ReviewSource } from "../types";
 import { apiFetch } from "./http";
 import { activeBusiness } from "./scope";
 import { logAiUsage } from "./settingsApi";
@@ -35,6 +35,16 @@ export async function apiValidateSession(): Promise<{ email: string }> {
 
 export async function apiLogout(): Promise<void> {
   await apiFetch("/auth/logout", { method: "POST" });
+}
+
+/** Revoke every session for this account (Settings → History → Account activity). */
+export async function apiLogoutAll(): Promise<{ ok: boolean; revoked: number }> {
+  return apiFetch("/auth/logout-all", { method: "POST" });
+}
+
+/** The signed-in account's auth trail (login, magic links, sign-outs). */
+export async function apiGetAuthEvents(): Promise<AuthEvent[]> {
+  return apiFetch("/auth/events");
 }
 
 /* ---------------- businesses ---------------- */

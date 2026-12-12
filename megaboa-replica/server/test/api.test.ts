@@ -97,6 +97,9 @@ before(async () => {
 });
 
 after(() => {
+  // Surface any server-side stack (Express logs 500s to stderr) — it is
+  // otherwise swallowed and a failing assertion only shows "500 !== 200".
+  if (stderrBuf.trim()) console.error(`[test server stderr]\n${stderrBuf}`);
   child?.kill();
   if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
 });
@@ -1214,5 +1217,172 @@ describe("auth rate limit (public hosting)", () => {
     await new Promise((r) => setTimeout(r, 800)); // window was 700 ms
     const r = await post3("/auth/login", { email: "rl-after-window@example.com", password: "secret123" });
     assert.equal(r.status, 200);
+  });
+});
+
+/* ============================ session lifetime (public hosting) */
+
+describe("session lifetime (public hosting)", () => {
+  // A fourth server instance with a 1.5 s session TTL, to prove expiry
+  // and sliding renewal without waiting a week.
+  const PORT4 = 5202;
+  const BASE4 = `http://127.0.0.1:${PORT4}/api`;
+  let child4: ChildProcess | null = null;
+  let tmp4 = "";
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const call4 = async (path: string, tok: string, opts: { method?: string; body?: unknown } = {}) => {
+    const r = await fetch(`${BASE4}${path}`, {
+      method: opts.method ?? "GET",
+      headers: {
+        "content-type": "application/json",
+        ...(tok ? { authorization: `Bearer ${tok}` } : {}),
+      },
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+    // Keep non-JSON bodies (Express 500 pages carry the stack under
+    // NODE_ENV=test) so a failed assert shows the real error, not null.
+    const text = await r.text();
+    let body: unknown = null;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = { _raw: text.slice(0, 400) };
+    }
+    return { status: r.status, body };
+  };
+
+  const login4 = async (email: string): Promise<string> => {
+    const r = await call4("/auth/login", "", { method: "POST", body: { email, password: "secret123" } });
+    assert.equal(r.status, 200);
+    return (r.body as { token: string }).token;
+  };
+
+  before(async () => {
+    tmp4 = mkdtempSync(join(tmpdir(), "megaboa-ttl-"));
+    child4 = spawn(process.execPath, [tsxCli, "server/index.ts"], {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        PORT: String(PORT4),
+        STORE_PATH: join(tmp4, "store.json"),
+        NODE_ENV: "test",
+        SESSION_TTL_MS: "1500", // tiny on purpose: 1.5 s sessions
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let up = false;
+    for (let i = 0; i < 60 && !up; i++) {
+      try {
+        up = (await fetch(`${BASE4}/health`)).ok;
+      } catch {
+        await sleep(200);
+      }
+    }
+    if (!up) throw new Error("session-ttl test server did not start");
+  });
+
+  after(() => {
+    child4?.kill();
+    if (tmp4) rmSync(tmp4, { recursive: true, force: true });
+  });
+
+  it("expires an idle session once the TTL passes", async () => {
+    const tok = await login4("idle@example.com");
+    assert.equal((await call4("/auth/session", tok)).status, 200);
+    await sleep(1600); // TTL 1500 ms, untouched since login
+    assert.equal((await call4("/auth/session", tok)).status, 401);
+    // the guard on a protected route rejects the dead token too
+    assert.equal((await call4("/businesses", tok)).status, 401);
+  });
+
+  it("slides the expiry forward while the session stays active", async () => {
+    const tok = await login4("active@example.com");
+    await sleep(800);
+    assert.equal((await call4("/auth/session", tok)).status, 200); // renews at t=800 -> expires t=2300
+    await sleep(900); // t=1700 — already past the ORIGINAL expiry (t=1500)
+    assert.equal((await call4("/auth/session", tok)).status, 200); // alive only because it slid
+    await sleep(1600); // idle past the renewed expiry (t=3300 > 3200)
+    assert.equal((await call4("/auth/session", tok)).status, 401);
+  });
+});
+
+/* ==================== auth events + logout-all (main server) */
+
+describe("auth events + logout-all", () => {
+  // Runs on the main test server (:5199) with default settings.
+  const authed = async (path: string, tok: string, opts: { method?: string; body?: unknown } = {}) => {
+    const r = await fetch(`${BASE}${path}`, {
+      method: opts.method ?? "GET",
+      headers: {
+        "content-type": "application/json",
+        ...(tok ? { authorization: `Bearer ${tok}` } : {}),
+      },
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+    // Keep non-JSON bodies (Express 500 pages carry the stack under
+    // NODE_ENV=test) so a failed assert shows the real error, not null.
+    const text = await r.text();
+    let body: unknown = null;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = { _raw: text.slice(0, 400) };
+    }
+    return { status: r.status, body };
+  };
+
+  const loginAs = async (email: string): Promise<string> => {
+    const r = await authed("/auth/login", "", { method: "POST", body: { email, password: "secret123" } });
+    assert.equal(r.status, 200);
+    return (r.body as { token: string }).token;
+  };
+
+  let t1 = "";
+  let t2 = "";
+  let tOther = "";
+
+  it("records sign-ins and magic links per account", async () => {
+    t1 = await loginAs("multi@example.com");
+    t2 = await loginAs("multi@example.com");
+    tOther = await loginAs("solo@example.com");
+    await authed("/auth/magic-link", "", { method: "POST", body: { email: "multi@example.com" } });
+
+    const events = await authed("/auth/events", t1);
+    assert.equal(events.status, 200);
+    const list = events.body as { email: string; action: string }[];
+    assert.ok(list.filter((e) => e.action === "login").length >= 2, "both sign-ins logged");
+    assert.ok(list.some((e) => e.action === "magic_link_requested"), "magic link request logged");
+
+    // The trail is scoped to the caller's account — no cross-account leakage.
+    const other = await authed("/auth/events", tOther);
+    const otherList = other.body as { email: string }[];
+    assert.ok(otherList.length > 0);
+    assert.ok(otherList.every((e) => e.email === "solo@example.com"), "only own events visible");
+
+    // ...and it requires a session.
+    assert.equal((await authed("/auth/events", "")).status, 401);
+  });
+
+  it("logout-all revokes every session for that account only", async () => {
+    const out = await authed("/auth/logout-all", t1, { method: "POST" });
+    assert.equal(out.status, 200);
+    assert.deepEqual(out.body, { ok: true, revoked: 2 });
+
+    // Both "devices" are dead...
+    assert.equal((await authed("/auth/session", t1)).status, 401);
+    assert.equal((await authed("/auth/session", t2)).status, 401);
+    // ...while the other account keeps its session.
+    assert.equal((await authed("/auth/session", tOther)).status, 200);
+
+    // The account can sign back in, and the trail shows the revocation.
+    const t3 = await loginAs("multi@example.com");
+    const events = await authed("/auth/events", t3);
+    const list = events.body as { action: string; detail?: string }[];
+    assert.ok(
+      list.some((e) => e.action === "logout_all" && /2 session/.test(e.detail ?? "")),
+      "logout_all recorded with the revoked count",
+    );
   });
 });

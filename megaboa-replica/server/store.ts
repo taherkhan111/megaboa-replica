@@ -8,6 +8,7 @@ import type {
   AgentArticle,
   AgentSettings,
   AgentTopic,
+  AuthEvent,
   BillingState,
   Business,
   BulkReplyJob,
@@ -53,6 +54,8 @@ export interface SessionRecord {
   token: string;
   email: string;
   createdAt: string;
+  /** Sliding expiry (ISO) — enforced in sessionEmail(), renewed on activity. */
+  expiresAt: string;
 }
 
 export interface MagicLinkRecord {
@@ -65,6 +68,8 @@ interface StoreData {
   users: UserRecord[];
   sessions: SessionRecord[];
   magicLinks: MagicLinkRecord[];
+  /** account-wide auth trail shown in Settings → History (per-user filter) */
+  authEvents: AuthEvent[];
   businesses: (Business & { ownerId: string })[];
   /** businessId -> reviews */
   reviews: Record<string, Review[]>;
@@ -128,6 +133,7 @@ function fresh(): StoreData {
     users: [],
     sessions: [],
     magicLinks: [],
+    authEvents: [],
     businesses: [],
     reviews: {},
     contacts: {},

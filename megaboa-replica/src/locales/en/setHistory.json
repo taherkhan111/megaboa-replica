@@ -5,6 +5,11 @@
   "refreshing": "Refreshing…",
   "tabMessages": "Messages",
   "tabAi": "AI",
+  "tabSecurity": "Account activity",
+  "secTitle": "Account activity",
+  "secDesc": "Sign-ins, magic links and sign-outs recorded for this account. Sessions expire after a period of inactivity and can be revoked everywhere at once.",
+  "secEmpty": "No account activity recorded yet.",
+  "thAction": "Action",
   "filters": "Filters",
   "clearFilters": "Clear filters",
   "emptyFiltered": "No review invitations match the selected filters. Please adjust your filter criteria and try again.",
@@ -76,5 +81,14 @@
   "scheduledAt": "Scheduled At",
   "noInfo": "Information not available",
   "whatItDoes": "What it does",
-  "aiTokensTitle": "The AI tokens this action used from your monthly quota."
+  "aiTokensTitle": "The AI tokens this action used from your monthly quota.",
+  "actLogin": "Signed in",
+  "actMagicRequested": "Magic link requested",
+  "actMagicLogin": "Signed in via magic link",
+  "actLogout": "Signed out",
+  "actLogoutAll": "Signed out everywhere",
+  "signOutAll": "Sign out all devices",
+  "signOutAllTitle": "Sign out on all devices?",
+  "signOutAllDesc": "This immediately revokes every active session for this account, including this one. You will need to sign in again on each device.",
+  "signOutAllConfirm": "Sign out everywhere"
 }

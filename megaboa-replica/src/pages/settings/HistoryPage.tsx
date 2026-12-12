@@ -1,18 +1,21 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { apiGetAuthEvents, apiLogoutAll } from "../../lib/coreApi";
 import { apiGetHistory } from "../../lib/settingsApi";
-import type { HistoryStatus, MessageHistoryEntry } from "../../types";
+import { useAuth } from "../../store/auth";
+import type { AuthEvent, HistoryStatus, MessageHistoryEntry } from "../../types";
 import { Spinner } from "../../components/ui";
 import { Overlay } from "../ContactsPage";
 import { PageHead, Tabs } from "./common";
 
 /**
- * Settings → History: Messages and AI tabs with a filters sheet and a
- * per-row details dialog, mirroring the real history screens.
+ * Settings → History: Messages, AI and Account activity (auth trail +
+ * sign-out-everywhere) tabs with a filters sheet and a per-row details
+ * dialog, mirroring the real history screens.
  */
 
-type TabId = "messages" | "ai";
+type TabId = "messages" | "ai" | "security";
 
 interface Filters {
   contactName: string;
@@ -69,6 +72,15 @@ const FEATURE_KEY: Record<string, { label: string; desc: string }> = {
   ai_context_completion: { label: "setHistory.featContextCompletionLabel", desc: "setHistory.featContextCompletionDesc" },
 };
 
+/** i18n keys for the auth event action labels (Account activity tab). */
+const ACTION_KEY: Record<AuthEvent["action"], string> = {
+  login: "setHistory.actLogin",
+  magic_link_requested: "setHistory.actMagicRequested",
+  magic_link_login: "setHistory.actMagicLogin",
+  logout: "setHistory.actLogout",
+  logout_all: "setHistory.actLogoutAll",
+};
+
 const STATUS_TONE: Record<HistoryStatus, string> = {
   not_sent: "badge",
   scheduled: "badge--brand",
@@ -86,10 +98,17 @@ export default function HistoryPage() {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [detail, setDetail] = useState<MessageHistoryEntry | null>(null);
   const [aiDetail, setAiDetail] = useState<{ feature: string; date: string; tokens: number } | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
 
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["settings", "history"],
     queryFn: apiGetHistory,
+  });
+
+  const { data: events, isLoading: eventsLoading } = useQuery({
+    queryKey: ["settings", "auth-events"],
+    queryFn: apiGetAuthEvents,
+    enabled: tab === "security",
   });
 
   const filtersActive = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
@@ -131,21 +150,24 @@ export default function HistoryPage() {
         tabs={[
           { id: "messages", label: t("setHistory.tabMessages") },
           { id: "ai", label: t("setHistory.tabAi") },
+          { id: "security", label: t("setHistory.tabSecurity") },
         ]}
         value={tab}
         onChange={setTab}
       />
 
-      <div className="row" style={{ gap: ".6rem", marginBottom: ".9rem" }}>
-        <button className="btn btn--ghost" onClick={() => setFiltersOpen(true)}>
-          {t("setHistory.filters")}{filtersActive ? " •" : ""}
-        </button>
-        {filtersActive && (
-          <button className="btn btn--ghost" onClick={() => setFilters(EMPTY_FILTERS)}>
-            {t("setHistory.clearFilters")}
+      {tab !== "security" && (
+        <div className="row" style={{ gap: ".6rem", marginBottom: ".9rem" }}>
+          <button className="btn btn--ghost" onClick={() => setFiltersOpen(true)}>
+            {t("setHistory.filters")}{filtersActive ? " •" : ""}
           </button>
-        )}
-      </div>
+          {filtersActive && (
+            <button className="btn btn--ghost" onClick={() => setFilters(EMPTY_FILTERS)}>
+              {t("setHistory.clearFilters")}
+            </button>
+          )}
+        </div>
+      )}
 
       {tab === "messages" && (
         <div className="card" style={{ padding: 0 }}>
@@ -238,6 +260,74 @@ export default function HistoryPage() {
             </div>
           )}
         </div>
+      )}
+
+      {tab === "security" && (
+        <div className="card" style={{ padding: 0 }}>
+          <div className="row" style={{ justifyContent: "space-between", padding: "1rem 1.2rem", gap: ".8rem", flexWrap: "wrap" }}>
+            <div>
+              <b>{t("setHistory.secTitle")}</b>
+              <p className="small muted" style={{ margin: ".2rem 0 0" }}>{t("setHistory.secDesc")}</p>
+            </div>
+            <button className="btn btn--ghost" onClick={() => setConfirmAll(true)}>
+              {t("setHistory.signOutAll")}
+            </button>
+          </div>
+          {eventsLoading || !events ? (
+            <p className="muted small" style={{ padding: "0 1.2rem 1.2rem" }}>{t("setHistory.loading")}</p>
+          ) : events.length === 0 ? (
+            <p className="muted small" style={{ padding: "0 1.2rem 1.2rem" }}>{t("setHistory.secEmpty")}</p>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="ct__table">
+                <thead>
+                  <tr>
+                    <th>{t("setHistory.thAction")}</th>
+                    <th>{t("common.date")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {events.map((e) => (
+                    <tr key={e.id}>
+                      <td>
+                        <b>{t(ACTION_KEY[e.action] ?? e.action)}</b>
+                        {e.detail && (
+                          <span className="small muted" style={{ display: "block" }}>{e.detail}</span>
+                        )}
+                      </td>
+                      <td className="small">{e.at.slice(0, 16).replace("T", " ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sign out everywhere — confirm dialog */}
+      {confirmAll && (
+        <Overlay onClose={() => setConfirmAll(false)}>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("setHistory.signOutAllTitle")}</h2>
+          <p className="small muted">{t("setHistory.signOutAllDesc")}</p>
+          <div className="row" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
+            <button className="btn btn--ghost" onClick={() => setConfirmAll(false)}>{t("common.cancel")}</button>
+            <button
+              className="btn btn--brand"
+              onClick={async () => {
+                try {
+                  await apiLogoutAll();
+                } finally {
+                  setConfirmAll(false);
+                  // Kills this session too — guards redirect to /login.
+                  useAuth.getState().logout();
+                }
+              }}
+            >
+              {t("setHistory.signOutAllConfirm")}
+            </button>
+          </div>
+        </Overlay>
       )}
 
       {/* Filters sheet */}
