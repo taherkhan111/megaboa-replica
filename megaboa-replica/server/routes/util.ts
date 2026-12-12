@@ -41,7 +41,7 @@ const AI_REPLY_TEMPLATES = [
     `Hi ${name}, thank you so much for taking the time to share your feedback on ${source}! We're thrilled you enjoyed your visit and can't wait to welcome you back soon. — The ${business} team`,
   (name: string, _source: string, business: string) =>
     `Thank you for your lovely review, ${name}! Comments like yours make our day. We hope to see you again at ${business} very soon! ☀️`,
-  (name: string, source: string, business: string) =>
+  (name: string, source: string, _business: string) =>
     `We appreciate your honest feedback, ${name}. Thanks for letting us know via ${source} — we're already working on the points you raised and hope to exceed your expectations next time.`,
 ];
 

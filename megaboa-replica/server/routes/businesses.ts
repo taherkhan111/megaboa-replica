@@ -8,7 +8,7 @@ import { requireAuth } from "./auth";
 export const businessesRouter = Router();
 businessesRouter.use(requireAuth);
 
-businessesRouter.get("/", (req, res) => {
+businessesRouter.get("/", (_req, res) => {
   const email = res.locals.email as string;
   const list: Business[] = db()
     .businesses.filter((b) => b.ownerId === email)

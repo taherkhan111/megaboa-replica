@@ -21,7 +21,7 @@ function allowed(email: string): boolean {
   return owners.length === 0 || owners.includes(email);
 }
 
-backupRouter.get("/", (req, res) => {
+backupRouter.get("/", (_req, res) => {
   const email = res.locals.email as string;
   if (!allowed(email)) return res.status(403).json({ error: "Backup access is restricted on this deployment." });
   const stamp = new Date().toISOString().slice(0, 10);

@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { buildSentimentReport, DEMO_SENTIMENT } from "../../src/lib/sentimentData";
+import type { Review } from "../../src/types";
 
 /**
  * API test suite — boots the Express server against a throwaway store
@@ -979,7 +980,9 @@ describe("sentiment report", () => {
   });
 
   it("derives strengths, friction and an action plan from real reviews", () => {
-    const sample = [
+    // Annotated so the literals are checked against Review (source union,
+    // maxRating 5 | 10) instead of widening to string/number.
+    const sample: Review[] = [
       { id: "s1", reviewerName: "A", source: "Google", rating: 5, maxRating: 5, text: "Friendly staff and great coffee, quick service!", date: "2026-11-02T10:00:00", replied: false, hiddenFromWidgets: false },
       { id: "s2", reviewerName: "B", source: "Google", rating: 2, maxRating: 5, text: "Long wait and it was noisy inside. Cold food too.", date: "2026-11-01T10:00:00", replied: false, hiddenFromWidgets: false },
     ];
