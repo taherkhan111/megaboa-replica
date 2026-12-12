@@ -177,7 +177,7 @@ src/
 - **Code splitting:** `src/App.tsx` wraps every route in `React.lazy` + `Suspense` (spinner fallback); guards and the app shell stay eager.
 - **i18n:** the whole UI translates between **English and Español** (i18next). Every `src/locales/{en,es}/<ns>.json` file is auto-discovered by `import.meta.glob` as a namespace addressed with `t("<file>.<key>")`; missing keys fall back to English, then to the key. **Settings → Account → Language** switches the interface instantly and persists across reloads (`localStorage`, `megaboa.language`), and the label is sent along the next account save. Deliberately left English: API/server error strings, demo seed content (seed reviews, KPI labels), and Team members' per-member notification-language values (data, not UI).
 - **Note:** mutations `cancelQueries` before `setQueryData` to avoid pending-fetch races.
-- **CI:** `.github/workflows/ci.yml` (repo root) runs on every push/PR — `npm ci` → `npm run build` (typecheck + bundle) → `npm test` (i18n gate + API suite) on Node 26. The Playwright e2e suite runs locally (`npx playwright install chromium` once) and is deliberately not in CI.
+- **CI:** `.github/workflows/ci.yml` (repo root) runs two parallel jobs on every push/PR, on Node 26: **verify** — `npm ci` → `npm run build` (`tsc --noEmit` over `src/`, `server/`, `e2e/` and the config files + bundle) → `npm test` (i18n gate + API suite); and **e2e** — `npm ci` → Playwright chromium install → `npm run test:e2e` (fresh-store suite + axe audit). Locally, run `npx playwright install chromium` once before `npm run test:e2e`.
 
 ## Hosting - Cloudflare Tunnel
 
