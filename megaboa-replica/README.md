@@ -191,7 +191,26 @@ src/
 
 ## Hosting - Cloudflare Tunnel
 
-Run the replica on a public URL without opening a single firewall port:
+Run the replica on a public URL without opening a single firewall port. Two modes:
+
+### Named tunnel — stable URL (recommended for sharing)
+
+```bash
+# once per machine — a browser window opens: pick your domain's zone, click Allow
+cloudflared tunnel login
+
+# first run: creates the tunnel, routes DNS, writes .cloudflared/config.yml
+TUNNEL_HOSTNAME=megaboa.example.com npm run tunnel:named
+
+# every run after that — config exists, nothing to answer
+npm run tunnel:named
+# [tunnel] local:  http://127.0.0.1:5174
+# [tunnel] public: https://megaboa.example.com
+```
+
+`scripts/tunnel-named.mjs` checks the origin cert from `cloudflared tunnel login`, then on first run auto-creates the tunnel (`tunnel create`, reusing an existing tunnel of the same name), routes `CNAME <hostname> → <tunnel-id>.cfargotunnel.com`, and writes a project-local `.cloudflared/config.yml` (**gitignored** — it points at the tunnel credentials, never commit them). It then starts the production server and runs the tunnel against it, announcing the public URL once the connection registers. The hostname must be a subdomain of a zone on the same free Cloudflare account, and the URL **never changes between runs**. Ctrl+C tears down both processes together.
+
+### Quick tunnel — temporary URL
 
 ```bash
 npm run tunnel
@@ -221,10 +240,10 @@ Install `cloudflared` once:
 - `SESSION_TTL_MS=604800000` — session lifetime (default 7 days). Sessions **slide** on activity (at most one store write per hour per active session) and expire when idle; expired tokens fail closed and are purged on first use. Settings → History → **Account activity** shows the sign-in/magic-link/sign-out trail and offers **Sign out all devices** (`POST /auth/logout-all` revokes every session for the account in one call).
 
 ```bash
-SIGNUP_ALLOWLIST=me@example.com BACKUP_OWNER=me@example.com npm run tunnel
+SIGNUP_ALLOWLIST=me@example.com BACKUP_OWNER=me@example.com npm run tunnel:named
 ```
 
-For a stable URL, swap the quick tunnel for a [named tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/) or point any reverse proxy / port-forward at `npm start` — nothing else in the app changes. Data lives in the single JSON store (`server/data/store.json`), backed up hourly to `server/data/backups/`; export it from Settings → Backup.
+Data lives in the single JSON store (`server/data/store.json`), backed up hourly to `server/data/backups/`; export it from Settings → Backup. For always-on hosting instead of a PC-resident tunnel, the same `npm start` semantics sit behind any reverse proxy or container host — nothing else in the app changes.
 
 ## Roadmap
 

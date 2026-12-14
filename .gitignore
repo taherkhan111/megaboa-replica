@@ -9,6 +9,9 @@ npm-debug.log*
 # Automatic store backups (rotating; never committed)
 megaboa-replica/server/data/backups/
 
+# Cloudflare named-tunnel credentials + config (never committed)
+megaboa-replica/.cloudflared/
+
 # OS/editor noise
 .DS_Store
 Thumbs.db
