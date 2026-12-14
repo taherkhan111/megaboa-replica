@@ -1,0 +1,49 @@
+# Fly.io deployment — always-on hosting for the replica.
+# README "Hosting - Fly.io" walks through the one-time account setup;
+# after that:  fly deploy --ha=false
+#
+# Cost on the Free plan (personal org, card on file): the $5/month free
+# allowance covers this footprint with room to spare —
+#   shared-cpu-1x 256MB Machine ........ $2.19 / month (always on)
+#   1GB volume (store.json + backups) ... $0.15 / month
+#   outbound traffic .................... $0.02 / GB
+# `--ha=false` matters: fly deploy would otherwise create 2 Machines.
+
+app = "megaboa-replica"
+primary_region = "sin" # Singapore — closest Fly region to India (no IN region)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"          # container must listen on the platform's interface
+  PORT = "8080"             # matches [http_service].internal_port
+  STORE_PATH = "/data/store.json" # Fly volume — survives restarts/deploys
+  # Lock it down per deployment (read per request, changeable between runs):
+  #   fly secrets set SIGNUP_ALLOWLIST=you@example.com BACKUP_OWNER=you@example.com
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false # always-on: never sleep (unlike Render's free tier)
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+    method = "GET"
+    path = "/api/health"
+
+# Persistent disk for the JSON store (created before first deploy:
+#   fly volumes create data --region sin --size 1)
+[[mounts]]
+  source = "data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  cpus = 1
+  memory = "256mb"

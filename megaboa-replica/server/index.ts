@@ -33,6 +33,9 @@ import { seedEngagement, seedIfEmpty } from "./seed";
  */
 
 const PORT = Number(process.env.PORT ?? 5174);
+// Loopback by default (local dev + tunnel: the port is never exposed directly).
+// Containers/reverse proxies must opt in: HOST=0.0.0.0 (set by fly.toml).
+const HOST = process.env.HOST ?? "127.0.0.1";
 
 const app = express();
 app.use(express.json({ limit: "10mb" })); // CSV imports + whole-store restore can be sizable
@@ -90,10 +93,11 @@ seedIfEmpty();
 seedEngagement();
 startBackups();
 
-app.listen(PORT, "127.0.0.1", () => {
-  console.log(`[api] listening on http://127.0.0.1:${PORT}`);
-  // Loopback-only bind: reach it from outside via a tunnel/reverse proxy
-  // (npm run tunnel), never by exposing the port directly.
+app.listen(PORT, HOST, () => {
+  console.log(`[api] listening on http://${HOST}:${PORT}`);
+  // Default bind is loopback-only: reach it from outside via a tunnel/reverse
+  // proxy (npm run tunnel), never by exposing the port directly. HOST=0.0.0.0
+  // is for container platforms (Fly.io) where the platform fronts the port.
   const allow = (process.env.SIGNUP_ALLOWLIST ?? "").split(",").filter((s) => s.trim());
   console.log(
     allow.length > 0

@@ -1,0 +1,21 @@
+# Build context hygiene — keep host junk out of the image and context small.
+node_modules
+dist
+.git
+.github
+.cloudflared
+
+# Runtime data — never bake the store or backups into an image
+server/data
+
+# Test/e2e artifacts (e2e/ itself stays: `npm run build` typechecks it)
+test-results
+playwright-report
+e2e/store.json
+e2e/backups
+
+# Docs weight (screenshots are MBs and unused by the build)
+docs/screenshots
+*.log
+.DS_Store
+Thumbs.db

@@ -189,6 +189,38 @@ src/
 - **Note:** mutations `cancelQueries` before `setQueryData` to avoid pending-fetch races.
 - **CI:** `.github/workflows/ci.yml` (repo root) runs two parallel jobs on every push/PR, on Node 26: **verify** — `npm ci` → `npm run build` (`tsc --noEmit` over `src/`, `server/`, `e2e/` and the config files + bundle) → `npm test` (i18n gate + API suite); and **e2e** — `npm ci` → Playwright chromium install → `npm run test:e2e` (fresh-store suite + axe audit). Locally, run `npx playwright install chromium` once before `npm run test:e2e`.
 
+## Hosting - Fly.io (always-on)
+
+The repo ships a `Dockerfile` + `fly.toml` for a permanently-on deployment at `https://megaboa-replica.fly.dev` — no PC running, JSON store on a persistent volume.
+
+**One-time setup** (~5 min, free account):
+
+1. Register at https://fly.io/dashboard/register and **add a credit card** under Billing. The Free plan then grants **$5 of usage every month** — this app's footprint is ≈ **$2.34** (256MB Machine $2.19 + 1GB volume $0.15 + $0.02/GB traffic), so it's charged **$0**. Without a card you only get a one-time $1 credit that expires in 7 days (and Machines stop after 5 minutes of runtime).
+2. Install and log in:
+   ```bash
+   winget install --id Fly.io.flyctl   # macOS: brew install flyctl
+   fly auth login                      # opens the browser
+   ```
+3. Create the app + volume, then deploy:
+   ```bash
+   fly apps create megaboa-replica
+   fly volumes create data --region sin --size 1
+   fly deploy --ha=false               # 1 Machine (the default would be 2)
+   ```
+4. Open the `https://megaboa-replica.fly.dev` URL that `fly deploy` prints.
+
+**What the config does:** `fly.toml` builds the `Dockerfile` (multi-stage: `npm run build` → production deps only), binds `HOST=0.0.0.0:8080`, mounts the `data` volume at `/data` (`STORE_PATH=/data/store.json`, hourly backups alongside at `/data/backups/`), health-checks `GET /api/health` every 30 s, and keeps `min_machines_running = 1` so the app never sleeps. Region is `sin` (Singapore) — Fly has no India region.
+
+**Before sharing the URL:**
+
+```bash
+fly secrets set SIGNUP_ALLOWLIST=you@example.com BACKUP_OWNER=you@example.com
+```
+
+A fresh volume boots an **empty store** (sign up and import your own data — see "Fresh start" above). To ship the demo account instead, add `SEED_DEMO=1` to `[env]` in `fly.toml` before the first deploy.
+
+Redeploy after code changes with `fly deploy --ha=false`; watch logs with `fly logs`. If monthly usage ever exceeded the $5 allowance the org would flip to pay-as-you-go automatically — for this footprint that would take ~6 TB of traffic in a month.
+
 ## Hosting - Cloudflare Tunnel
 
 Run the replica on a public URL without opening a single firewall port. Two modes:
@@ -243,7 +275,7 @@ Install `cloudflared` once:
 SIGNUP_ALLOWLIST=me@example.com BACKUP_OWNER=me@example.com npm run tunnel:named
 ```
 
-Data lives in the single JSON store (`server/data/store.json`), backed up hourly to `server/data/backups/`; export it from Settings → Backup. For always-on hosting instead of a PC-resident tunnel, the same `npm start` semantics sit behind any reverse proxy or container host — nothing else in the app changes.
+Data lives in the single JSON store (`server/data/store.json` locally, `/data/store.json` on Fly), backed up hourly next to it (`backups/`); export it from Settings → Backup. For always-on hosting instead of a PC-resident tunnel, deploy to Fly.io (section above) or point any reverse proxy / container host at `npm start` — nothing else in the app changes.
 
 ## Roadmap
 
